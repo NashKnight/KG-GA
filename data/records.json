@@ -1,0 +1,577 @@
+[
+ {
+  "repo": "Python-Markdown/markdown",
+  "num": 1074,
+  "title": "Nested one-liners broken with md_in_html",
+  "url": "https://github.com/Python-Markdown/markdown/issues/1074",
+  "excerpt": "Version 3.3.3. I've found several anomalies in the behavior of nested markdown=1 blocks. Here's one that's probably diagnostic:\r\n\r\n```\r\nmarkdown.markdown('<div class=\"outer\" markdown=\"block\"><div class=\"inner\" markdown=\"block\">*foo*</div></div>', extensions=[\"extra\"])\r\n```\r\n\r\nreturns:\r\n\r\n```\r\n'<p><div class=\"inner\" markdown=\"block\"><div class=\"outer\" markdown=\"block\">*foo*</div></p>\\n</div>'\r\n```\r\n\r\nThe inner `<div>` is now outside.\r\n\r\nOther weird things in this example are the addition of the `<p>` tags, which are unmatched, and a stray `\\n` .",
+  "kind": "issue"
+ },
+ {
+  "repo": "Python-Markdown/markdown",
+  "num": 1075,
+  "title": "<input> is not escaped inside inline code inside <div>",
+  "url": "https://github.com/Python-Markdown/markdown/issues/1075",
+  "excerpt": "I wrote something like this:\r\n\r\n```\r\n<div class=\"outer\" markdown=\"1\">\r\n\r\nCode: `<label><input/></label>`\r\n\r\n</div>\r\n```\r\n\r\nWith stable Markdown 3.3.3 I get the expected result:\r\n\r\n```\r\n>>> print(markdown.markdown('<div class=\"outer\" markdown=\"1\">\\n\\nCode: `<label><input/></label>`\\n\\n</div>', extensions=[\"extra\"]))\r\n\r\n<div class=\"outer\">\r\n<p>Code: <code>&lt;label&gt;&lt;input/&gt;&lt;/label&gt;</code></p>\r\n</div>\r\n```\r\n\r\nBut I installed latest git version to solve #1066 and I got mysterious result:\r\n\r\n```\r\n>>> print(markdown.markdown('<div class=\"outer\" markdown=\"1\">\\n\\nCode: `<label><input/></label>`\\n\\n</div>', extensions=[\"extra\"]))\r\n\r\n<div class=\"outer\">\r\n<p>Code: <code>&lt;label&gt;<inp",
+  "kind": "issue"
+ },
+ {
+  "repo": "Python-Markdown/markdown",
+  "num": 1502,
+  "title": "md_in_html can process content out of order if block HTML is nested under it",
+  "url": "https://github.com/Python-Markdown/markdown/issues/1502",
+  "excerpt": "I have Block plugins that expect a start `/// start` and end `///`. In almost all cases, it seems it is a reasonable assumption that Python Markdown will process the start before the end allowing the plugin to work.\n\nIn a case like below, this holds true. I add some logging to show when the processed lines are encountered.\n\n```html\n/// 1\n\n<p>\nHello i'm a 'p' in a tab which in in a div!\n</p>\n\n/// 2\n```\n\nOrder logged:\n\n```\n/// 1\n/// 2\n```\n\nA problem is introduced though when `md_in_html` is used.\n\n```html\n<div class=\"my-div\" markdown>\n\n/// 1\n\n<p>\nHello i'm a 'p' in a tab which in in a div!\n</p>\n\n/// 2\n\n</div>\n```\n\nOrder logged:\n\n```\n/// 2\n/// 1\n```\n\nAs we can see the order of processing is now",
+  "kind": "issue"
+ },
+ {
+  "repo": "Python-Markdown/markdown",
+  "num": 1339,
+  "title": "TOC extension: Add new boolean option permalink_prepend",
+  "url": "https://github.com/Python-Markdown/markdown/pull/1339",
+  "excerpt": "This PR adds a new boolean to the TOC extension configuration. As described in the documentation:\r\n\r\n* **`permalink_prepend`**:\r\n    Set to `True` if the generated permalinks should be placed at the\r\n    start of the header, rather than at the end. Default is `False`.\r\n\r\nBasically, if the output of the conversion with `permalink` set to `True` would be this:\r\n\r\n```html\r\n<h1 id=\"header-1\">\r\nHeader 1\r\n<a class=\"headerlink\" href=\"#header-1\" title=\"Permanent link\">&para;</a>\r\n</h1>\r\n<h2 id=\"header-2\">\r\nHeader 2\r\n<a class=\"headerlink\" href=\"#header-2\" title=\"Permanent link\">&para;</a>\r\n</h2>\r\n```\r\n\r\nThen, also setting `permalink_prepend` to `True` would transform that into this:\r\n\r\n```html\r\n<h1 i",
+  "kind": "pr",
+  "sha": "6662053f15cb94a31bab1ad425d1505b09899e60",
+  "references": []
+ },
+ {
+  "repo": "Python-Markdown/markdown",
+  "num": 1503,
+  "title": "Adjust `md_in_html` \"markdown\" blocks to process content consistently",
+  "url": "https://github.com/Python-Markdown/markdown/pull/1503",
+  "excerpt": "Ensure `md_in_html` processes content inside a \"markdown\" block the same way content is processed outside of a \"markdown\" block.\r\n\r\n- Flatten the HTML content into placeholders so that the parser will treat the \"markdown\" block content in the same way it does when `md_in_html` is not enabled. The placeholders are expanded once the parser reaches them in a linear fashion. This allows extensions to deal with HTML content and consume it the same way it deals with them with them when the content is not nested under a \"markdown\" block.\r\n\r\n- Instead of content being processed in dummy tags, content is now processed under the real parent allowing extensions to have better context to make better dec",
+  "kind": "pr",
+  "sha": "f2ae4e4a453ba621a141ace7f1603c3a057fade2",
+  "references": [
+   1074,
+   1075,
+   1502
+  ]
+ },
+ {
+  "repo": "pallets/jinja",
+  "num": 1953,
+  "title": "no way to explicitly shutdown async generators",
+  "url": "https://github.com/pallets/jinja/issues/1953",
+  "excerpt": "given:\r\n\r\n```python\r\nimport sys\r\nimport trio\r\n\r\nfrom jinja2 import Template, select_autoescape\r\n\r\n\r\nclass MyModel:\r\n    class objects:\r\n        @staticmethod\r\n        async def all():\r\n            while True:\r\n                yield \"hello\"\r\n\r\n\r\ntemplate = \"\"\"\r\n<html>\r\n  <head></head>\r\n  <body>\r\n    {% for m in model.objects.all() %}\r\n        {{ m }}\r\n        {% break %}\r\n    {% endfor %}\r\n  </body>\r\n</html>\r\n\"\"\"\r\n\r\n\r\nasync def amain():\r\n    return await Template(\r\n        source=template, enable_async=True, extensions=[\"jinja2.ext.loopcontrols\"]\r\n    ).render_async(model=MyModel)\r\n\r\n\r\ndef main():\r\n    trio.run(amain)\r\n\r\n\r\nif __name__ == \"__main__\":\r\n    sys.exit(main())\r\n```\r\n\r\nthis results ",
+  "kind": "issue"
+ },
+ {
+  "repo": "pallets/jinja",
+  "num": 1955,
+  "title": "generate_async type annotation does not support `.aclose()`",
+  "url": "https://github.com/pallets/jinja/issues/1955",
+  "excerpt": "given:\r\n\r\n```python\r\nimport contextlib\r\nimport sys\r\nimport trio\r\nfrom collections.abc import AsyncGenerator\r\n\r\nfrom jinja2 import Template, select_autoescape\r\n\r\n\r\nclass MyModel:\r\n    class objects:\r\n        @staticmethod\r\n        async def all() -> AsyncGenerator[str, None]:\r\n            while True:\r\n                yield \"hello\"\r\n\r\n\r\ntemplate = \"\"\"\r\n<html>\r\n  <head></head>\r\n  <body>\r\n    {% for m in model.objects.all() %}\r\n        {{ m }}\r\n        {% break %}\r\n    {% endfor %}\r\n  </body>\r\n</html>\r\n\"\"\"\r\n\r\n\r\nasync def amain() -> None:\r\n    agen = Template(\r\n        source=template, enable_async=True, extensions=[\"jinja2.ext.loopcontrols\"]\r\n    ).generate_async(model=MyModel)\r\n    async for v ",
+  "kind": "issue"
+ },
+ {
+  "repo": "pallets/jinja",
+  "num": 1956,
+  "title": "root_render_func not properly aclosed in Template.generate_async",
+  "url": "https://github.com/pallets/jinja/issues/1956",
+  "excerpt": "running\r\n\r\n```python\r\nimport contextlib\r\nimport sys\r\nimport trio\r\nfrom collections.abc import AsyncGenerator\r\n\r\nfrom jinja2 import Template, select_autoescape\r\n\r\n\r\nclass MyModel:\r\n    class objects:\r\n        @staticmethod\r\n        async def all() -> AsyncGenerator[str, None]:\r\n            while True:\r\n                yield \"hello\"\r\n\r\n\r\ntemplate = \"\"\"\r\n<html>\r\n  <head></head>\r\n  <body>\r\n    {% for m in model.objects.all() %}\r\n        {{ m }}\r\n        {% break %}\r\n    {% endfor %}\r\n  </body>\r\n</html>\r\n\"\"\"\r\n\r\n\r\nasync def amain() -> None:\r\n    async with contextlib.aclosing(\r\n        Template(\r\n            source=template, enable_async=True, extensions=[\"jinja2.ext.loopcontrols\"]\r\n        ).gene",
+  "kind": "issue"
+ },
+ {
+  "repo": "pallets/jinja",
+  "num": 1858,
+  "title": "fix check for empty required block",
+  "url": "https://github.com/pallets/jinja/pull/1858",
+  "excerpt": "An update to flake8-bugbear started showing issues with multiple statements in `with pytest.raises` blocks. Fixing the test revealed that the later statements were failing. This fixes the check to only descend into `Output` nodes, failing immediately for other nodes. Also, mypy would have caught this, but there was an `ignore` comment on it.",
+  "kind": "pr",
+  "sha": "051df10c7b95b735ee53eeb1e9c8de1eb48ead14",
+  "references": []
+ },
+ {
+  "repo": "pallets/jinja",
+  "num": 1960,
+  "title": "test on trio, fix all missing aclose related warnings",
+  "url": "https://github.com/pallets/jinja/pull/1960",
+  "excerpt": "- fixes #1956\r\n- fixes #1955 \r\n- helps with #1953\r\n\r\n\r\n\r\nChecklist:\r\n\r\n- [x] Add tests that demonstrate the correct behavior of the change. Tests should fail without the change.\r\n- [ ] Add or update relevant docs, in the docs folder and in code.\r\n- [x] Add an entry in `CHANGES.rst` summarizing the change and linking to the issue.\r\n- [ ] Add `.. versionchanged::` entries in any relevant code docs.\r\n- [ ] Run `pre-commit` hooks and fix any issues.\r\n- [x] Run `pytest` and `tox`, no tests failed.",
+  "kind": "pr",
+  "sha": "1655128cfc0e8b598d5b3f361a3983f82098276b",
+  "references": [
+   1953,
+   1955,
+   1956
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1014,
+  "title": "Feature request: Support gettext-like \"t\" specifier in keywords",
+  "url": "https://github.com/python-babel/babel/issues/1014",
+  "excerpt": "The full description of xgettext's `--keyword` option is [here](https://www.gnu.org/software/gettext/manual/html_node/xgettext-Invocation.html#Language-specific-options).\r\n\r\n`pybabel extract` supports a similar syntax, but it does not support the trailing \"*n*t\" to indicate that this keyword only applies when there are *n* arguments. This can be useful in some Python projects ([example](https://github.com/frescobaldi/frescobaldi)) where the `_` function is variadic for convenience. (In this particular project, it behaves like `gettext` with 1 arg, `pgettext` with 2 args, `ngettext` with 3 args and `npgettext` with 4 args, i.e., `_(message)`, `_(context, message)`, `_(singular, plural, number",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1070,
+  "title": "Upgrade to CLDR 44",
+  "url": "https://github.com/python-babel/babel/issues/1070",
+  "excerpt": "CLDR v44 has been released a while ago. Are there any plans to include it in babel?",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1087,
+  "title": "Babel can't parse PO files created by Django (blank Language in header)",
+  "url": "https://github.com/python-babel/babel/issues/1087",
+  "excerpt": "Django's `makemessages` command (Django==5.0.6) can be used to extract messages and generate PO files.\n\nA PO file generated by this command looks like this:\n```\n# SOME DESCRIPTIVE TITLE.\n# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER\n# This file is distributed under the same license as the PACKAGE package.\n# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.\n#\n#, fuzzy\nmsgid \"\"\nmsgstr \"\"\n\"Project-Id-Version: PACKAGE VERSION\\n\"\n\"Report-Msgid-Bugs-To: \\n\"\n\"POT-Creation-Date: 2024-05-24 12:02-0400\\n\"\n\"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\\n\"\n\"Last-Translator: FULL NAME <EMAIL@ADDRESS>\\n\"\n\"Language-Team: LANGUAGE <[redacted]>\\n\"\n\"Language: \\n\"\n\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1089,
+  "title": "Locale Modifiers Not Validated Before Loading Locale Data File",
+  "url": "https://github.com/python-babel/babel/issues/1089",
+  "excerpt": "## Overview Description\r\nDuring `Locale` initialization, the existence of the locale data file is checked for the locale identifier _without_ the modifier (https://github.com/python-babel/babel/blob/v2.15.0/babel/core.py#L204).\r\n\r\nHowever, the modifier is encoded into the filename of the `.dat` file later when looking up the datetime formats for that locale - if the file doesn't exist, a `FileNotFoundError` is thrown.\r\n\r\n## Steps to Reproduce\r\n\r\n```py\r\nimport babel\r\nfrom babel import dates\r\nfrom datetime import datetime\r\n\r\nlocale = babel.Locale.parse(\"ja_JP@mod\")\r\ndates.format_datetime(datetime.utcnow(), locale=locale)\r\n```\r\n\r\n## Actual Results\r\n\r\nRaises `FileNotFoundError`.\r\n\r\nTraceback:\r\n`",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1133,
+  "title": "issue with en_AU locale",
+  "url": "https://github.com/python-babel/babel/issues/1133",
+  "excerpt": "## Overview Description\r\nWhen I use the en_AU locale, the date format for 2023-12-31 places it into W1 of 2023.\r\nI would expect this to be W53 of 2023 or possible W1 of 2024.\r\n\r\n## Steps to Reproduce\r\n```\r\nimport datetime\r\nimport babel\r\nimport babel.dates\r\nfoo = babel.dates.format_date(datetime.date(year=2023, month=12, day=31), format=\"'W'w YYYY\", locale='en_US')\r\nbar = babel.dates.format_date(datetime.date(year=2023, month=12, day=31), format=\"'W'w YYYY\", locale='en_AU')\r\nprint(foo)  # W53 2023 (correct)\r\nprint(bar)  # W1 2023 (incorrect)\r\n```\r\n\r\n\r\n## Actual Results\r\n'W1 2023'\r\n\r\n## Expected Results\r\n'W53 2023'",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 132,
+  "title": "format functions fail on infinity",
+  "url": "https://github.com/python-babel/babel/issues/132",
+  "excerpt": "``` python\n>>> format_decimal(Decimal('Infinity'))\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"babel/numbers.py\", line 165, in format_decimal\n    return pattern.apply(number, locale)\n  File \"babel/numbers.py\", line 563, in apply\n    self.frac_prec[1]))\n  File \"babel/numbers.py\", line 380, in bankersround\n    a, b = split_number(value)\n  File \"babel/numbers.py\", line 330, in split_number\n    for i in range(-exp):\nTypeError: bad operand type for unary -: 'str'\n```",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 446,
+  "title": "Adjust Persian locale numbers (fa_IR)",
+  "url": "https://github.com/python-babel/babel/issues/446",
+  "excerpt": "Currently:\n\n``` python\n>>> from babel import numbers\n>>> numbers.format_number(1234567890.123456790, 'fa_IR')\n'1,234,567,890.123'\n```\n\nWhat I was expecting:\n\n``` python\n>>> from babel import numbers\n>>> numbers.format_number(1234567890.123456790, 'fa_IR')\n'۱٬۲۳۴٬۵۶۷٬۸۹۰٫۱۲۳'\n```\n\nAlso the current currency symbol is \"﷼\" and the \"%\" sign is \"٪\".\n\nI'm using Python 3.5.2 64 bit on a Windows 10 machine.\n\nThanks!",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 637,
+  "title": "parse_decimal is not works correctly when space symbol as grouping",
+  "url": "https://github.com/python-babel/babel/issues/637",
+  "excerpt": "```\r\nfrom babel.numbers import format_decimal\r\n\r\nformat_decimal(12345.123, locale='ru')\r\n\r\n'12\\xa0345,123'\r\n```\r\n```\r\nfrom babel.numbers import parse_decimal\r\n\r\nparse_decimal('12 345,123', locale='ru')\r\n\r\nbabel/numbers.py\", line 605, in parse_decimal\r\n    .replace(get_decimal_symbol(locale), '.'))\r\ndecimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]\r\nbabel.numbers.NumberFormatError\r\n```\r\n\r\nThere is a problem because ' '.replace('\\xa0', '.') is not replace space to dot.",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 716,
+  "title": "Drop pytz as a dependency",
+  "url": "https://github.com/python-babel/babel/issues/716",
+  "excerpt": "Since the introduction of [PEP 495](https://www.python.org/dev/peps/pep-0495/), `pytz`'s unusual API has become [more of a liability than an asset](https://blog.ganssle.io/articles/2018/03/pytz-fastest-footgun.html). With the introduction of [PEP 615](https://www.python.org/dev/peps/pep-0615/) (the standard library `zoneinfo` module), there is really no good reason to continue using `pytz` at this point, and it is probably a good time to transition away from it. This is one of the more popular projects using `pytz`, and I think it would be a good idea to start transitioning away. \r\n\r\nI will note that Stuart Bishop, author and maintainer of `pytz`, is [planning to make `pytz` a thin wrapper a",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 725,
+  "title": "Option to skip POT-Creation-Date",
+  "url": "https://github.com/python-babel/babel/issues/725",
+  "excerpt": "Could we get an option to skip adding/updating the POT-Creation-Date header when running pybabel extract?\r\n\r\nUse case is that we want a pre-commit hook that updates the translations, to ensure our translations are always in sync with the code base. But, because it changes this header every time, it results in a merge conflict with every single branch.",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 861,
+  "title": "RFE: Replace use of `pkg_resources` with `importlib.metadata`",
+  "url": "https://github.com/python-babel/babel/issues/861",
+  "excerpt": "See discussions:\r\n[astropy/astropy#11091](https://github.com/astropy/astropy/pull/11091)\r\n[pypa/pip#7413](https://github.com/pypa/pip/issues/7413)\r\n\r\n```console\r\n[tkloczko@devel-g2v SRPMS]$ rpm -ql python-babel | grep py$ | xargs grep pkg_resources\r\n/usr/lib/python3.8/site-packages/babel/messages/checkers.py:        from pkg_resources import working_set\r\n/usr/lib/python3.8/site-packages/babel/messages/checkers.py:        # if pkg_resources is not available or no usable egg-info was found\r\n/usr/lib/python3.8/site-packages/babel/messages/extract.py:            from pkg_resources import working_set\r\n/usr/lib/python3.8/site-packages/babel/messages/extract.py:            # if pkg_resources is not",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 892,
+  "title": "format_timedelta() for minutes=1 and hours=1 with narrow format and pt_BR locale returns an empty string",
+  "url": "https://github.com/python-babel/babel/issues/892",
+  "excerpt": "## Overview Description\r\n\r\nformat_timedelta() for minutes=1 and hours=1 with narrow format and pt_BR locale returns an empty string.\r\n\r\n## Steps to Reproduce\r\n\r\n```pycon\r\n>>> import babel\r\n>>> babel.__version__\r\n'2.10.3'\r\n>>> from datetime import timedelta\r\n>>> from babel import dates\r\n>>> dates.format_timedelta(timedelta(seconds=1), format='narrow', locale='pt_BR')\r\n'1 s'\r\n>>> dates.format_timedelta(timedelta(minutes=1), format='narrow', locale='pt_BR')\r\n''\r\n>>> dates.format_timedelta(timedelta(hours=1), format='narrow', locale='pt_BR')\r\n''\r\n>>> dates.format_timedelta(timedelta(days=1), format='narrow', locale='pt_BR')\r\n'1 dia'\r\n>>> dates.format_timedelta(timedelta(days=30), format='narrow'",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 908,
+  "title": "Is it possible to use the short number formats from CLDR?",
+  "url": "https://github.com/python-babel/babel/issues/908",
+  "excerpt": "CLDR contains some short number formats, for example in English\r\n\r\n1,000 can become 1K, 12,100,000 can become 12.1M.\r\n\r\nhttps://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-modern/main/en/numbers.json#L61-L88\r\n\r\nSimilarly, other languages can use this with their own characters\r\n\r\neg. 32,500,000 = 3250万\r\n\r\nhttps://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-modern/main/ja/numbers.json#L51-L66\r\n\r\nIs there a method in Babel that allows us to use these formats for decimal numbers?\r\n\r\n----\r\n\r\nIt seems that the data is loaded under \"compact_decimal_formats\" although there are no utility functions for using them.\r\n\r\nAs per comment @ https://github.com/pyth",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 923,
+  "title": "`format_currency` with `standard:short` format does not format correctly",
+  "url": "https://github.com/python-babel/babel/issues/923",
+  "excerpt": "## Overview Description\r\n\r\nCurrently there isn't a way to properly format currencies in compact form by locale.\r\n\r\nThe data is partially imported to `locale.currency_formats[\"standard:short\"]`\r\n\r\n```py\r\n>>> list(Locale(\"en_US\").currency_formats)\r\n['standard', 'accounting', 'standard:short']\r\n```\r\n\r\nBut it does not store it for all magnitudes, rather just the last one\r\n\r\n```py\r\n>>> Locale(\"en_US\").currency_formats[\"standard:short\"]\r\n<NumberPattern '¤000T'>\r\n```\r\n\r\nThis leads to `standard:short` format not formatting numbers correctly\r\n\r\n```py\r\n>>> numbers.format_currency(1.98, 'USD', format_type=\"standard:short\")\r\n'$001.98T'\r\n```\r\n\r\n## Additional Information\r\n\r\nThe `import_cldr.py` needs to b",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 928,
+  "title": "parse_decimal raises error for decimals with thousand separator and trailing zeroes",
+  "url": "https://github.com/python-babel/babel/issues/928",
+  "excerpt": "# Bug report\r\n\r\n`parse_decimal` raises a surprising NumberFormatError when parsing numbers with thousand separator and non-zero decimals but trailing zeros, when strict mode is set:\r\n```\r\nIn [1]: parse_decimal('3,400.60',locale='en',strict=True)`\r\n---------------------------------------------------------------------------`\r\nNumberFormatError                         Traceback (most recent call last)\r\n<ipython-input-6-ccc56249e0c2> in <module>\r\n----> 1 parse_decimal('3,400.60', locale='en', strict=True)\r\n\r\n~/iit_repos/hrreport/.tox/test/lib/python3.10/site-packages/babel/numbers.py in parse_decimal(string, locale, strict)\r\n    765                     ), suggestions=[proper])\r\n    766          ",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 931,
+  "title": "format_compact_decimal incorrectly works when the pattern has no 0 characters",
+  "url": "https://github.com/python-babel/babel/issues/931",
+  "excerpt": "## Overview Description\r\n\r\n`format_compact_decimal` incorrectly works when the pattern has no 0 characters. Also, it doesn't handle `count=\"1\"` rule.\r\n\r\n## Steps to Reproduce\r\n\r\n```pycon\r\n>>> from babel import numbers\r\n>>> numbers.format_compact_decimal(1000, format_type='long', locale='it')\r\n'mille1'  # should be 'mille'\r\n>>> numbers.format_compact_decimal(1234, format_type='long', locale='it')\r\n'mille1'  # should be '1 mila'\r\n>>> numbers.format_compact_decimal(1000, format_type='long', locale='fr')\r\n'1 millier'  # should be 'mille'\r\n>>> numbers.format_compact_decimal(1234, format_type='long', locale='fr')\r\n'1 millier'  # correct\r\n```\r\n\r\n## Additional Information\r\n\r\n* https://github.com/uni",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 946,
+  "title": "Do not discard locale modifiers (@variants)",
+  "url": "https://github.com/python-babel/babel/issues/946",
+  "excerpt": "Locale modifiers (\"<span>@</span>variants\") are described in the [GNU gettext documentation](https://www.gnu.org/software/gettext/manual/html_node/Locale-Names.html) like this:\r\n\r\n> The ‘<span>@</span>variant’ can denote any kind of characteristics that is not already implied by the language ll and the country CC. […] It can also denote a dialect of the language, …\r\n\r\nThis seems useful for various purposes, and yet, the Babel source code [completely discards](https://github.com/python-babel/babel/blob/master/babel/core.py#L1164) the modifiers, saying \"we don't care about them\":\r\n\r\n```\r\nIn [1]: import babel\r\n\r\nIn [2]: babel.parse_locale('de_DE@formal')\r\nOut[2]: ('de', 'DE', None, None)\r\n```\r\n",
+  "kind": "issue"
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1007,
+  "title": "Allow alternative space characters as group separator when parsing numbers",
+  "url": "https://github.com/python-babel/babel/pull/1007",
+  "excerpt": "## Context\r\n\r\nThe French group separator is `\"\\u202f\"` (narrow non-breaking space), but when parsing numbers in the real world, you will most often encounter either a regular space character (`\" \"`) or a non-breaking space character (`\"\\xa0\"`).\r\n\r\nThe issue was partially adressed earlier in https://github.com/python-babel/babel/issues/637, but only to allow regular spaces instead of non-breaking spaces `\"\\xa0\"` in `parse_decimal`.\r\n \r\n## Contents\r\n\r\nThis PR goes further by changing both `parse_number` and `parse_decimal` to allow ~~any other space character (using the `\\s` character class of regular expressions)~~ any of those 3 space characters when the expected group symbol is itself one s",
+  "kind": "pr",
+  "sha": "c0fb56e6a5a7fa9268b5164db0ff0fc28524d648",
+  "references": [
+   637
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1009,
+  "title": "Use aware UTC datetimes internally",
+  "url": "https://github.com/python-babel/babel/pull/1009",
+  "excerpt": "Avoids deprecation warnings on Python 3.12.",
+  "kind": "pr",
+  "sha": "1747d2230a0294a07c99563cf50fb95a37b6ac0f",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1015,
+  "title": "Support 't' specifier in keywords",
+  "url": "https://github.com/python-babel/babel/pull/1015",
+  "excerpt": "Fixes #1014",
+  "kind": "pr",
+  "sha": "6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1",
+  "references": [
+   1014
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1036,
+  "title": "Add support of local numbering systems for number symbols",
+  "url": "https://github.com/python-babel/babel/pull/1036",
+  "excerpt": "Changes:\r\n- Load number symbols for multiple number systems from cldr data\r\n- Add numbering_systems and default_numbering_system properties for Locale\r\n- Use default numbering system of the locale for formatting number symbols\r\n\r\nExample:\r\nBefore:\r\n```\r\n>>> numbers.format_decimal(123456789.01234, locale=\"fa_IR\")\r\n'123,456,789.012'\r\n```\r\nNow:\r\n```\r\nnumbers.format_decimal(123456789.01234, locale=\"fa_IR\")\r\n'123٬456٬789٫012'\r\n```\r\n\r\nFixes partially issue:https://github.com/python-babel/babel/issues/446\r\nI took some inspiration from the closed PR: https://github.com/python-babel/babel/pull/470\r\n\r\nCouple questions:\r\n- How much do we have to care about backward compatibility? Is it okay that this c",
+  "kind": "pr",
+  "sha": "aca7663728e08e9d60b192b11fa6626a60974929",
+  "references": [
+   446
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1042,
+  "title": "fix(numbers): correctly determine malformed decimals",
+  "url": "https://github.com/python-babel/babel/pull/1042",
+  "excerpt": "Fixes #928\r\n\r\nProblem:\r\n\r\nThe current code was primarily designed for numbers like `3,400.00`, where the r-stripped value (`3,400.`) matches the expected `proper` (`3,400`) + `.` (`3,400.`) format. It doesn't work for numbers like `3,400.60` since `3,400.6` (the value after r-stripping) is incorrectly perceived as not equal to the expected format, which is the `proper` (`3,400.6`) + `.` (`3,400.6.`), thereby leading to its erroneous detection as improperly formatted. \r\n\r\nSolution:\r\n\r\nAdded a more robust method for stripping trailing zeros, specifically targeting only those zeros that appear after the last non-zero digit following the decimal symbol.",
+  "kind": "pr",
+  "sha": "946efcdddb73d4470f2dc4e689aef0477a0ca02f",
+  "references": [
+   928
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1045,
+  "title": "Enforce trailing commas (enable Ruff COM rule and autofix)",
+  "url": "https://github.com/python-babel/babel/pull/1045",
+  "excerpt": "They were mostly already alright, but better to be consistent.",
+  "kind": "pr",
+  "sha": "8a1eef5ca664992137115f5613f1d0e1500fdf6a",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1068,
+  "title": "Improve .po IO",
+  "url": "https://github.com/python-babel/babel/pull/1068",
+  "excerpt": "* read_po: officially note that it only requires an iterable of strings, not actually a filelike (which is also an iterable of strings)\r\n* write_po: split-refactor into `generate_po()` that just yields strings instead of requiring a file",
+  "kind": "pr",
+  "sha": "e0d10183635b9ae1d37c31811e23c8974a1bc31e",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1071,
+  "title": "Use CLDR 44",
+  "url": "https://github.com/python-babel/babel/pull/1071",
+  "excerpt": "Refs #1070.",
+  "kind": "pr",
+  "sha": "fe82fbc90d8044d17bfc4ae1c7a0cb24e85153ef",
+  "references": [
+   1070
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1075,
+  "title": "Encode support for the \"fall back to short format\" logic for time delta formatting",
+  "url": "https://github.com/python-babel/babel/pull/1075",
+  "excerpt": "Fixes #892",
+  "kind": "pr",
+  "sha": "c2e6c6e538418f4c195275c1afff831c4706c2e1",
+  "references": [
+   892
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1079,
+  "title": "Prepare for 2.15.0 release",
+  "url": "https://github.com/python-babel/babel/pull/1079",
+  "excerpt": "",
+  "kind": "pr",
+  "sha": "40b194f4777366e95cc2dfb680fd696b86ef1c04",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1101,
+  "title": "Allow parsing .po files that have an extant but empty Language header",
+  "url": "https://github.com/python-babel/babel/pull/1101",
+  "excerpt": "Fixes #1087.\r\n\r\nSome tools apparently generate somewhat strange `Language` MIME headers, so we'll treat them like the Language was unset.\r\n\r\nTrying `catalog.locale = \"\"` by hand will still happily crash; this only affects MIME parsing.",
+  "kind": "pr",
+  "sha": "2ebc47e63211df8b7636ed8e74bb99ac5bd36c25",
+  "references": [
+   1087
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1102,
+  "title": "Allow use of importlib.metadata for finding entrypoints",
+  "url": "https://github.com/python-babel/babel/pull/1102",
+  "excerpt": "Closes #1093 (supersedes it, based on it).\r\nRefs #861.\r\n\r\nThis PR makes Babel attempt to use `importlib.metadata` instead of `pkg_resources` where available.\r\n\r\nIt also adds a test that proves the Jinja2 extractor also works on Python 3.12; this is ran in CI as well.",
+  "kind": "pr",
+  "sha": "4d3fd0e0198185cd023f4d3cd1495bda211867f4",
+  "references": [
+   861,
+   1093
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1104,
+  "title": "Allow falling back to modifier-less locale data",
+  "url": "https://github.com/python-babel/babel/pull/1104",
+  "excerpt": "IOW, e.g. the data loaded by `ja_JP@mod` is `ja_JP` in the absence of data that would have the modifier present. We currently have no locale files that would have modifiers.\r\n\r\nFixes #1089.\r\nFollows up on #947.",
+  "kind": "pr",
+  "sha": "42d793cb4408a296e5618e1bce8d176fc588ce57",
+  "references": [
+   947,
+   1089
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1120,
+  "title": "Prevent wrapping file locations containing white space",
+  "url": "https://github.com/python-babel/babel/pull/1120",
+  "excerpt": "Closes #1078 \r\n~~Depends on #1105 (To see only the changes in this PR, look at the last two commits)~~\r\n\r\nSince #1105 wraps file names containing white space in special unicode markers, we look out for them when\r\nwrapping comments.\r\n\r\nThe fix overrides the `_split` method of `TextWrapper` where we manually generate the indivisible chunks, taking into\r\naccount enclosed file names.\r\n\r\nI test the the wrapping behavior with gettext 0.22.5 (which includes the enclosing logic) to make sure it's consistent",
+  "kind": "pr",
+  "sha": "9d25e67924fbeb82de2b7e105037c246a2efab19",
+  "references": [
+   1078,
+   1105
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1163,
+  "title": "Support short and narrow formats for format_timedelta when using `add_direction`",
+  "url": "https://github.com/python-babel/babel/pull/1163",
+  "excerpt": "Fixes #1162",
+  "kind": "pr",
+  "sha": "6bbdc0e8e91a547c9f89c175d365c9abeeb45fb2",
+  "references": [
+   1162
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1169,
+  "title": "Add `Message.python_brace_format`",
+  "url": "https://github.com/python-babel/babel/pull/1169",
+  "excerpt": "Relevant issue: https://github.com/python-babel/babel/issues/333\r\n\r\nPart 1 of adding support for checking f-string parameters. This simply adds a new property on the `Message` object analogous to `python_format` which sets the corresponding flag. In a followup PR I'm going to add a checker for the f-string format (reusing my implementation from https://github.com/python-babel/babel/pull/1168)\r\n\r\n@akx (I can't ask for a review so I'm tagging you ;))",
+  "kind": "pr",
+  "sha": "98b9562c05e5276038c27ec12c12f3e92dc027b6",
+  "references": [
+   333
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1179,
+  "title": "Fix dates formatting `Y`, `w` and `W` symbols for week-numbering",
+  "url": "https://github.com/python-babel/babel/pull/1179",
+  "excerpt": "Fix #1133.\r\n\r\nI confirmed the added test cases for week-numbering are correct using PyICU library.",
+  "kind": "pr",
+  "sha": "363ad7531fb5dcdc3e9844573592b0b44afb914b",
+  "references": [
+   1133
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 1182,
+  "title": "Prepare for 2.17.0",
+  "url": "https://github.com/python-babel/babel/pull/1182",
+  "excerpt": "* Update authors\r\n* Update changelog\r\n* Update copyright dates\r\n* Update version",
+  "kind": "pr",
+  "sha": "b50a1d2186c20f3359f7e10853d2b2225a46ed40",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 831,
+  "title": "Provide a way of checking if the catalogs are up-to-date",
+  "url": "https://github.com/python-babel/babel/pull/831",
+  "excerpt": "I was missing a way to, as a part of CI-pipeline, check if the translations files are up to date. This PRs attempts to implement it in form of a `--check` flag for `pybabel update`.",
+  "kind": "pr",
+  "sha": "d2d88da71cf8a67acdaccf48dc249f6e3567fafc",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 909,
+  "title": "Add support for compact decimal formats",
+  "url": "https://github.com/python-babel/babel/pull/909",
+  "excerpt": "Adds support for compact decimal formats.\r\n\r\nImplementation based on details found at https://www.unicode.org/reports/tr35/tr35-45/tr35-numbers.html#Compact_Number_Formats\r\n\r\n```py\r\n    >>> format_compact_decimal(12345, format_type=\"short\", locale='en_US')\r\n    u'12K'\r\n    >>> format_compact_decimal(12345, format_type=\"long\", locale='en_US')\r\n    u'12 thousand'\r\n    >>> format_compact_decimal(12345, format_type=\"short\", locale='en_US', fraction_digits=2)\r\n    u'12.35K'\r\n    >>> format_compact_decimal(1234567, format_type=\"short\", locale=\"ja_JP\")\r\n    u'123万'\r\n    >>> format_compact_decimal(2345678, format_type=\"long\", locale=\"mk\")\r\n    u'2 милиони'\r\n    >>> format_compact_decimal(21098765, f",
+  "kind": "pr",
+  "sha": "05df10fd1474e929793183c3b0ffa28251df79eb",
+  "references": [
+   908
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 916,
+  "title": "Quiesce pytest warnings",
+  "url": "https://github.com/python-babel/babel/pull/916",
+  "excerpt": "",
+  "kind": "pr",
+  "sha": "bc9dc84876bed120c67c73bb6fcd2d8045198090",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 926,
+  "title": "feat: Support for short compact currency formats",
+  "url": "https://github.com/python-babel/babel/pull/926",
+  "excerpt": "Added a way to format currency with standard \"short\" currency formats from the CLDR data.\r\n\r\nCloses #923\r\n\r\n```py\r\n>>> format_compact_currency(123456789, 'USD', locale='en_US', fraction_digits=2)\r\nu'$123.46M'\r\n\r\n>>> format_compact_currency(-123456789, 'USD', locale='en_US', fraction_digits=2)\r\nu'-$123.46M'\r\n\r\n>>> Format(\"en_US\").compact_currency(123456789, 'USD', fraction_digits=2)\r\nu'$123.46M'\r\n```\r\n\r\n`\"short\"` is currently the only length type that seems to appear in the data.\r\n\r\nNote: `\"standard:short\"` no longer appears in `locale.currency_formats` (see #923). This was never documented or tested and did not format things properly in the first place, so I don't think this should be consid",
+  "kind": "pr",
+  "sha": "5fcc2535f96bfce9c1a1ecf9d19a976b9bf6ab6b",
+  "references": [
+   923
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 927,
+  "title": "Replace %/.format/concatenation with f-strings where feasible",
+  "url": "https://github.com/python-babel/babel/pull/927",
+  "excerpt": "Original conversion suggestions via flynt, edited by hand.",
+  "kind": "pr",
+  "sha": "a45e25e3125f6ee0a9f32387545df318b0b3b2d0",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 932,
+  "title": "Fix compact singular formats and patterns with no numbers",
+  "url": "https://github.com/python-babel/babel/pull/932",
+  "excerpt": "Fixes #931\r\n\r\n* Adds support for patterns with no numbers\r\n* In compact format, only uses \"one\" format if the number pluralizes to \"one\" *before* rounding\r\n* In compact format, [explicit \"1\" formats](https://unicode.org/reports/tr35/tr35-numbers.html#Explicit_0_1_rules) can now be applied (there [seem to be none](https://gist.github.com/DenverCoder1/9c34fb012cefdc75f8d53724c24fe260) with explicit \"0\" formats)\r\n\r\n```py\r\n>>> numbers.format_compact_decimal(1000, format_type='long', locale='it')\r\n'mille'  # previously 'mille1'\r\n>>> numbers.format_decimal(1, format=\"mille\")\r\n'mille'  # previously 'mille1'\r\n>>> format_compact_decimal(21098765, format_type=\"long\", locale=\"mk\")\r\n'21 милиони'  # prev",
+  "kind": "pr",
+  "sha": "3594836cd9e64b6c98f008ee7e25614de7d9db68",
+  "references": [
+   931
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 939,
+  "title": "javascript extract improvements",
+  "url": "https://github.com/python-babel/babel/pull/939",
+  "excerpt": "- Improved javascript template string expression extracting\n- handle line numbers + add tests for JS template strings",
+  "kind": "pr",
+  "sha": "d425f86a08d5f459d7380d7c196ecb33af564f5c",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 940,
+  "title": "Implement zoneinfo support and make pytz optional",
+  "url": "https://github.com/python-babel/babel/pull/940",
+  "excerpt": "Fixes #716",
+  "kind": "pr",
+  "sha": "14216ed8f90832eed9c8ea24442d5b63da4389eb",
+  "references": [
+   716
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 947,
+  "title": "Keep @modifiers when parsing locales",
+  "url": "https://github.com/python-babel/babel/pull/947",
+  "excerpt": "Locale modifiers (\"@variants\") are described in the GNU gettext documentation like this:\r\n\r\n> The ‘@variant’ can denote any kind of characteristics that is not\r\n> already implied by the language ll and the country CC. […] It can also\r\n> denote a dialect of the language, …\r\n\r\nWherein Babel previously would discard these, this patch stores the modifier information in the `Locale` objects, handling string representation accordingly.\r\n\r\nNot implemented is the lookup of a meaningful description of modifiers, but instead — for now — an identity mapping is provided.\r\n\r\nAll tests pass. Furthermore, integration with `flask-babel` has been verified to work.\r\n\r\nResolves: #946\r\nSigned-off-by: martin f. ",
+  "kind": "pr",
+  "sha": "d019ed198d90c5dee2b5dd5f39ffa922263f50e4",
+  "references": [
+   946
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 948,
+  "title": "Minor cleanups",
+  "url": "https://github.com/python-babel/babel/pull/948",
+  "excerpt": "",
+  "kind": "pr",
+  "sha": "03641361830ce036b89b4f9660ebadfe96e10445",
+  "references": []
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 955,
+  "title": "Support for formatting NaN, Infinity",
+  "url": "https://github.com/python-babel/babel/pull/955",
+  "excerpt": "This came up while I was looking for ways to improve type-safety - specifically that the type of `decimal_tuple.exponent` in `get_decimal_precision()` is `int | Literal['n', 'N', 'F']` and can't be compared with 0 or taken the absolute value of if it is not an int.\r\n\r\nThis fixes that type issue but I'm making this a separate PR since it also fixes NaN and Infinity cases in other areas, so it won't raise exceptions when formatting.\r\n\r\nFixes #132 \r\n\r\n```py\r\n>>> format_decimal(decimal.Decimal('Infinity'))\r\n'∞'\r\n>>> format_decimal(decimal.Decimal('-Infinity'))\r\n'-∞'\r\n>>> format_decimal(decimal.Decimal('NaN'))\r\n'NaN'\r\n```",
+  "kind": "pr",
+  "sha": "79bcdf2640b400a56577d93e7fde026290c7a04c",
+  "references": [
+   132
+  ]
+ },
+ {
+  "repo": "python-babel/babel",
+  "num": 999,
+  "title": "Add flag to ignore POT-Creation-Date for updates",
+  "url": "https://github.com/python-babel/babel/pull/999",
+  "excerpt": "Adding a flag to ignore changes to POT-Creation-Date when performing updates or checks. \r\nI use a CI check that ensures my .po files are updated before merging, but there is always a diff on POT-Creation-Date.\r\n\r\nRelated to https://github.com/python-babel/babel/issues/725 - but solving (my) problem via update instead of extract.",
+  "kind": "pr",
+  "sha": "9ef53c6a6ab5fc604b58ccb19dc63ebcf8edd28b",
+  "references": [
+   725
+  ]
+ }
+]

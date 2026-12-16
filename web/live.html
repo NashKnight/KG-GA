@@ -1,0 +1,20 @@
+<style>
+#live{margin-top:48px;scroll-margin-top:14px}#live .schema-head{margin-bottom:12px}#live .schema-head h2{margin:0}.live-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.live-panel{display:flex;flex-direction:column;min-width:0}.live-log{height:clamp(440px,55vh,680px);resize:vertical;min-height:280px;overflow:auto;background:#f6faf8;border-radius:12px;padding:12px}.live-msg{font-size:14px;line-height:1.7;padding:10px 14px;margin:8px 0;border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap;max-width:93%;background:white;border:1px solid var(--line);cursor:pointer}.live-msg b{display:block;font-size:12px;margin-bottom:4px;color:#166650}.live-msg.mine{margin-left:auto;background:#e1f4e8}.live-msg.chosen{border-color:#19856a}.live-panel textarea{width:100%;border:1px solid #bccfc5;border-radius:10px;padding:12px;font:inherit;resize:vertical;margin-top:12px;display:block}.live-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}.live-actions .btn{font-size:14px}#liveStatus{color:#176b50;font-size:14px}#liveExamples button{border-radius:8px;padding:5px 10px;border:1px solid #d0e2d8;background:#eef8f2;font-size:13px;color:#175941;cursor:pointer}#liveExamples button:hover{background:#cdebd9}#liveExamples{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.live-empty{max-width:320px;margin:90px auto;text-align:center;line-height:2;color:#526e63}.live-empty b{display:block;font-size:18px;color:#114d3f}#live .primary{background:#156b54;color:white}#live .btn:disabled{opacity:.55}#liveArchive{max-width:200px;font:inherit;font-size:13px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:8px}@media(max-width:850px){.live-grid{grid-template-columns:1fr}.live-log{height:48vh}.live-empty{margin:35px auto}#live .card{padding:12px}}
+</style>
+<section id="live">
+<div class="schema-head"><h2>三、现场对话</h2><div class="live-actions"><select id="liveArchive" aria-label="切换现场会话"></select><button class="btn" id="liveClear">清空会话</button><button class="btn" id="liveNew">＋ 新会话</button></div></div>
+<div class="live-grid">
+<div class="card live-panel">
+<div class="cap"><b>KG-GA</b><span id="liveStatus" role="status">连接中…</span></div>
+<div id="liveLog" class="live-log" aria-live="polite"></div>
+<div id="liveExamples"></div>
+<form id="liveForm"><textarea id="liveInput" maxlength="1800" rows="3" required placeholder="我在做直播课堂，想查一下 Jinja 在学生中途退出时怎么关闭异步流…" aria-label="给 GA 发消息"></textarea>
+<div class="live-actions"><span class="small">Enter 发送 · Shift + Enter 换行</span><button id="liveSend" class="btn primary" disabled>发送 ↗</button></div></form>
+<div class="small">仓库名和编号用于公开只读查询。消息和证据会发送到 GA 配置的模型。现场记忆单独保存在本机，刷新后可继续。请勿输入密钥或敏感信息。</div>
+</div>
+</div>
+<div id="liveMaps" hidden><article class="card network">
+<div class="maphead"><b>知识图谱</b><span class="type project">项目节点</span><span class="type repo">仓库节点</span><small id="livekgCount"></small><div id="livekgNav" class="mapnav"></div></div>
+<div class="canvas"><svg id="livekgMap" aria-label="项目决定与 GitHub 仓库证据"></svg></div>
+</article></div>
+</section>

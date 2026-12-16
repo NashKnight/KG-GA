@@ -1,0 +1,697 @@
+{
+ "requests": [
+  {
+   "url": "https://api.github.com/repos/pallets/click/issues/2522",
+   "fetched": "2026-12-14T17:23:41.070157+00:00",
+   "status": 200,
+   "remaining": "34"
+  },
+  {
+   "url": "https://api.github.com/repos/pallets/click/issues/2682",
+   "fetched": "2026-12-14T17:23:41.070548+00:00",
+   "status": 200,
+   "remaining": "35"
+  },
+  {
+   "url": "https://api.github.com/repos/pallets/click/pulls/2523",
+   "fetched": "2026-12-14T17:23:41.070936+00:00",
+   "status": 200,
+   "remaining": "36"
+  },
+  {
+   "url": "https://api.github.com/repos/pallets/click/pulls/2523/reviews",
+   "fetched": "2026-12-14T17:23:41.071154+00:00",
+   "status": 200,
+   "remaining": "37",
+   "count": 0
+  },
+  {
+   "url": "https://api.github.com/repos/pallets/click/releases/tags/8.2.0",
+   "fetched": "2026-12-14T17:23:41.813410+00:00",
+   "status": 200,
+   "remaining": "33"
+  },
+  {
+   "url": "https://api.github.com/repos/pallets/click/releases/tags/8.2.1",
+   "fetched": "2026-12-14T17:23:41.831840+00:00",
+   "status": 200,
+   "remaining": "32"
+  },
+  {
+   "url": "https://api.github.com/repos/anomalyco/opencode/issues/44442",
+   "fetched": "2026-12-14T17:23:41.864353+00:00",
+   "status": 200,
+   "remaining": "30"
+  },
+  {
+   "url": "https://api.github.com/repos/anomalyco/opencode/pulls/53903",
+   "fetched": "2026-12-14T17:23:41.879364+00:00",
+   "status": 200,
+   "remaining": "31"
+  },
+  {
+   "url": "https://api.github.com/repos/anomalyco/opencode/pulls/53903/reviews",
+   "fetched": "2026-12-14T17:23:42.433080+00:00",
+   "status": 200,
+   "remaining": "29",
+   "count": 0
+  },
+  {
+   "url": "https://api.github.com/repos/anomalyco/opencode/releases/tags/v2.0.25",
+   "fetched": "2026-12-14T17:23:42.475227+00:00",
+   "status": 404,
+   "remaining": "28",
+   "error": "HTTPError"
+  },
+  {
+   "url": "https://api.github.com/repos/anomalyco/opencode/releases/tags/v2.0.26",
+   "fetched": "2026-12-14T17:23:42.603835+00:00",
+   "status": 404,
+   "remaining": "26",
+   "error": "HTTPError"
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/issues/9822",
+   "fetched": "2026-12-14T17:23:42.611790+00:00",
+   "status": 200,
+   "remaining": "27"
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/pulls/6238",
+   "fetched": "2026-12-14T17:23:43.071600+00:00",
+   "status": 200,
+   "remaining": "25"
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/pulls/6238/reviews",
+   "fetched": "2026-12-14T17:23:43.120465+00:00",
+   "status": 200,
+   "remaining": "24",
+   "count": 23
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/pulls/9823",
+   "fetched": "2026-12-14T17:23:43.214105+00:00",
+   "status": 200,
+   "remaining": "23"
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/pulls/9823/reviews",
+   "fetched": "2026-12-14T17:23:43.319335+00:00",
+   "status": 200,
+   "remaining": "22",
+   "count": 1
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/releases/tags/rust-v0.58.0",
+   "fetched": "2026-12-14T17:23:43.831297+00:00",
+   "status": 200,
+   "remaining": "21"
+  },
+  {
+   "url": "https://api.github.com/repos/openai/codex/releases/tags/rust-v0.92.0",
+   "fetched": "2026-12-14T17:23:43.951172+00:00",
+   "status": 200,
+   "remaining": "20"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/pallets/click/8.2.1/CHANGES.rst",
+   "fetched": "2026-12-14T17:36:50.659640+00:00",
+   "status": null,
+   "remaining": null,
+   "error": "ConnectionError"
+  }
+ ],
+ "items": [
+  {
+   "a": "pallets/click",
+   "rel": "Issue",
+   "b": "issues/2522",
+   "url": "https://github.com/pallets/click/issues/2522",
+   "text": "`CliRunner`: restrict `mix_stderr` influence to `<output>`; keep `<stderr>` and `<stdout>` stable   Let's start with the current behaviour of `CliRunner` regarding [its `mix_stderr` option](https://click.palletsprojects.com/en/8.1.x/api/#click.testing.CliRunner).\r\n\r\nHere is a simple CLI:\r\n```python\r\nfrom click import command, echo\r\nfrom click.testing import CliRunner\r\n\r\n\r\n@command()\r\ndef hello():\r\n    echo(\"1 - Hello world\")\r\n    echo(\"2 - Hello error\", err=True)\r\n    echo(\"3 - Good bye world\")\r\n    echo(\"4 - Good bye error\", err=True)\r\n\r\n\r\nif __name__ == \"__main__\":\r\n\r\n    print(\"\\n*** mix_stderr=True (default) ***\\n\")\r\n    runner = CliRunner(mix_stderr=True)\r\n    result = runner.invoke(hello)\r\n    print(f\"--- <stdout> ---\\n{result.stdout}\")\r\n    print(f\"--- <stderr> ---\\n(raises error)\\n\")\r\n    print(f\"--- <output> ---\\n{result.output}\")\r\n\r\n    print(\"\\n*** mix_stderr=False ***\\n\")\r\n    runner = CliRunner(mix_stderr=False)\r\n    result = runner.invoke(hello)\r\n    print(f\"--- <stdout> ---\\n{result.stdout}\")\r\n    print(f\"--- <stderr> ---\\n{result.stderr}\")\r\n    print(f\"--- <output> ---\\n{result.output}\")\r\n\r\n```\r\n\r\nWhen called, the CLI above produces:\r\n```shell-session\r\n$ python ./cli_runner_stderr_test.py\r\n\r\n*** mix_stderr=True (de",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:41.863038+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "Issue",
+   "b": "issues/2682",
+   "url": "https://github.com/pallets/click/issues/2682",
+   "text": "Revisiting stderr flush in CLIRunner   This bug is described in detail at https://github.com/pallets/click/issues/2647 and https://github.com/pallets/click/issues/2636.  I've read through those issues and am not convinced the current behavior is accurate or beneficial.\r\n\r\nFrom: https://github.com/pallets/click/issues/2636#issuecomment-1826891936\r\n\r\n> This isn't a bug. When using print in general, you have to flush to be sure all output is sent to stderr. That's one of the reasons Click provides echo instead.\r\n\r\nFrom: https://github.com/pallets/click/issues/2647#issuecomment-1846440749\r\n\r\n> Another way to put it is: you need to explain why your suggested behavior is correct. It's certainly different than current, but that doesn't mean it's more correct.\r\n\r\n> What I know is that stdout is flushed, and stderr isn't. I don't know why that's the case, but I do know that this is the behavior I've encountered all over the place, and if I want stderr to show up at a specific time I need to flush manually. This is what click.echo does automatically. If what I know and click's test runner's current behavior is incorrect, then you need to show me sources that explain why. Otherwise, it would just mean we're hiding the actual behavior of the ",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:41.878482+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "PR",
+   "b": "pulls/2523",
+   "url": "https://github.com/pallets/click/pull/2523",
+   "text": "Keep track of `<stderr>` and `<stdout>` mix in `CliRunner` results 2024-11-03T01:52:09Z  This PR:\r\n- Fixes #2522\r\n- Let `result.stdout` always contain the pure output to `<stdout>`. Never mangle `<stderr>` in it.\r\n- Let `result.stderr` always contain the pure output to `<stderr>`. Never raise an error.\r\n- Update `result.output` to be a perfect copy of what the user is expected to see in its terminal; i.e. produce a mix of `<stdout>` and `<stderr>`, in their natural order.\r\n- Remove the `mix_stderr` parameter from `CliRunner`.\r\n\r\nChecklist:\r\n\r\n- [x] Add tests that demonstrate the correct behavior of the change. Tests should fail without the change.\r\n- [x] Add or update relevant docs, in the docs folder and in code.\r\n- [x] Add an entry in `CHANGES.rst` summarizing the change and linking to the issue.\r\n- [x] Add `.. versionchanged::` entries in any relevant code docs.\r\n- [x] Run `pre-commit` hooks and fix any issues.\r\n- [x] Run `pytest` and `tox`, no tests failed.",
+   "sha": "0e0c00324a5af35f8995c7ff88df67b0f5594a58",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:41.830993+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "评审",
+   "b": "pulls/2523/reviews",
+   "url": "https://api.github.com/repos/pallets/click/pulls/2523/reviews",
+   "text": "空列表",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:41.812582+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "Release",
+   "b": "releases/tags/8.2.0",
+   "url": "https://github.com/pallets/click/releases/tag/8.2.0",
+   "text": "2025-05-10T22:22:29Z This is the Click 8.2.0 feature release. A feature release may include new features, remove previously deprecated code, add new deprecation, or introduce potentially breaking changes.\r\n\r\nWe encourage everyone to upgrade. You can read more about our [Version Support Policy][version] on our website.\r\n\r\n[version]: https://palletsprojects.com/versions\r\n\r\nPyPI: https://pypi.org/project/click/8.2.0/\r\nChanges: https://click.palletsprojects.com/en/stable/changes/\r\nMilestone https://github.com/pallets/click/milestone/15\r\n\r\n- Drop support for Python 3.7, 3.8,and 3.9. #2588, #2893\r\n- Use modern packaging metadata with `pyproject.toml` instead of `setup.cfg`. #2438\r\n- Use `flit_core` instead of `setuptools` as build backend. #2543\r\n- Deprecate the `__version__` attribute. Use feature detection, or `importlib.metadata.version(\"click\")`, instead. #2598\r\n- `BaseCommand` is deprecated. `Command` is the base class for all commands. #2589\r\n- `MultiCommand` is deprecated. `Group` is the base class for all group commands. #2590\r\n- The current parser and related classes and methods, are deprecated.\r\n    #2205\r\n    - `OptionParser` and the `parser` module, which is a modified copy of `optparse` in the standard library.\r\n    - `Cont",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:42.431990+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "Release",
+   "b": "releases/tags/8.2.1",
+   "url": "https://github.com/pallets/click/releases/tag/8.2.1",
+   "text": "2025-05-20T23:20:12Z This is the Click 8.2.1 fix release, which fixes bugs but does not otherwise change behavior and should not result in breaking changes compared to the latest feature release.\r\n\r\nPyPI: https://pypi.org/project/click/8.2.1/\r\nChanges: https://click.palletsprojects.com/page/changes/#version-8-2-1\r\nMilestone: https://github.com/pallets/click/milestone/24?closed=1\r\n\r\n-   Fix flag value handling for flag options with a provided type. #2894 #2897\r\n-   Fix shell completion for nested groups. #2906\r\n-   Flush `sys.stderr` at the end of `CliRunner.invoke`. #2682\r\n-   Fix EOF handling for stdin input in `CliRunner`. #2787",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:42.474369+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "Issue",
+   "b": "issues/44442",
+   "url": "https://github.com/anomalyco/opencode/issues/44442",
+   "text": "tui: Ctrl+click does not open Markdown links when mouse capture is active   ### Description\n\nIn the OpenCode V2 TUI running in Ghostty on Linux, rendered `https://` links cannot be opened with the normal `Ctrl+click` gesture when the TUI has mouse reporting enabled.\n\nPlain click does nothing, and `Ctrl+click` also does nothing. `Ctrl+Shift+click` opens the link because `Shift` bypasses OpenCode's mouse capture and allows Ghostty to handle the URL.\n\nThis makes rendered links appear non-functional unless the user knows the terminal-specific workaround.\n\n### Plugins\n\nNone found in the checked configuration locations.\n\n### OpenCode version\n\nopencode2 v0.0.0-beta-17963\n\n### Steps to reproduce\n\n1. Run OpenCode V2 in Ghostty on Linux.\n2. Ask the agent to return or reference an `https://` URL in its response.\n3. Try a plain click on the rendered URL.\n4. Try `Ctrl+click` on the rendered URL.\n5. Try `Ctrl+Shift+click` on the rendered URL.\n\n### Expected behavior\n\n`Ctrl+click` should open the URL in the default browser, or OpenCode should otherwise provide a consistent way to activate rendered Markdown links while its TUI mouse reporting is enabled.\n\n### Actual behavior\n\nPlain click and `Ctrl+click` do nothing. `Ctrl+Shift+click` opens the UR",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:42.602377+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "PR",
+   "b": "pulls/53903",
+   "url": "https://github.com/anomalyco/opencode/pull/53903",
+   "text": "fix(tui): open clicked transcript links, including wrapped rows 2026-10-08T08:59:41Z  Fixes #44442\r\nRefs #51727, #35649",
+   "sha": "2f1a0e72af2189402b0a163d8c88157bd07c83cc",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:42.610780+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "评审",
+   "b": "pulls/53903/reviews",
+   "url": "https://api.github.com/repos/anomalyco/opencode/pulls/53903/reviews",
+   "text": "空列表",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:43.119320+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "Issue",
+   "b": "issues/9822",
+   "url": "https://github.com/openai/codex/issues/9822",
+   "text": "Codex self-update emits Homebrew rename warning (`brew upgrade codex`)   ### What version of Codex is running?\n\ncodex-cli 0.89.0\n\n### What subscription do you have?\n\nN/A\n\n### Which model were you using?\n\n_No response_\n\n### What platform is your computer?\n\n_No response_\n\n### What terminal emulator and version are you using (if applicable)?\n\n_No response_\n\n### What issue are you seeing?\n\n```\nWarning: Formula codex was renamed to homebrew/cask/codex.\n```\n\n### What steps can reproduce the bug?\n\nTrigger the Codex self-update on a system where Codex is installed via Homebrew cask. This results in the following command being executed:\n\n```\nbrew upgrade codex\n```\n\n### What is the expected behavior?\n\nThe Codex self-update should not emit a Homebrew rename warning.\n\n### Additional information\n\n_No response_",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:43.318493+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "PR",
+   "b": "pulls/6238",
+   "url": "https://github.com/openai/codex/pull/6238",
+   "text": "fix: update brew auto update version check 2025-11-10T17:05:00Z  ### Summary\r\n* Use `https://github.com/Homebrew/homebrew-cask/blob/main/Casks/c/codex.rb` to get the latest available version for brew usage.",
+   "sha": "788badd221d58a659003d4e416704c6f442bf098",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:43.829696+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3420535059",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3420535059",
+   "text": "COMMENTED ",
+   "sha": "0584125a30c57bdfa23932522eaa26249c7230c3",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052817+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3422955292",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3422955292",
+   "text": "COMMENTED ",
+   "sha": "0584125a30c57bdfa23932522eaa26249c7230c3",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052837+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3423377113",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3423377113",
+   "text": "COMMENTED ",
+   "sha": "0584125a30c57bdfa23932522eaa26249c7230c3",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052840+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436868262",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436868262",
+   "text": "COMMENTED ",
+   "sha": "409cbde6c24da58ae41bb6bcc8700d9a4fb8ff5c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052843+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436868512",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436868512",
+   "text": "COMMENTED ",
+   "sha": "409cbde6c24da58ae41bb6bcc8700d9a4fb8ff5c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052846+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436873410",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436873410",
+   "text": "COMMENTED ",
+   "sha": "409cbde6c24da58ae41bb6bcc8700d9a4fb8ff5c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052849+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436908079",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436908079",
+   "text": "COMMENTED ",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052852+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436918931",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436918931",
+   "text": "COMMENTED ",
+   "sha": "a7ba34cece78f8c7a649cbd7b3d87862b0e7423c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052854+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436922348",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436922348",
+   "text": "COMMENTED ",
+   "sha": "a7ba34cece78f8c7a649cbd7b3d87862b0e7423c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052857+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436930370",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436930370",
+   "text": "COMMENTED \n### 💡 Codex Review\n\nHere are some automated review suggestions for this pull request.\n    \n\n<details> <summary>ℹ️ About Codex in GitHub</summary>\n<br/>\n\n[Your team has set up Codex to review pull requests in this repo](http://chatgpt.com/codex/settings/general). Reviews are triggered when you\n- Open a pull request for review\n- Mark a draft as ready\n- Comment \"@codex review\".\n\nIf Codex has suggestions, it will comment; otherwise it will react with 👍.\n\n\n\n\nCodex can also answer questions or update",
+   "sha": "a7ba34cece78f8c7a649cbd7b3d87862b0e7423c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052862+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436933702",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436933702",
+   "text": "COMMENTED ",
+   "sha": "a7ba34cece78f8c7a649cbd7b3d87862b0e7423c",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052864+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3436991890",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3436991890",
+   "text": "COMMENTED \n### 💡 Codex Review\n\nHere are some automated review suggestions for this pull request.\n    \n\n<details> <summary>ℹ️ About Codex in GitHub</summary>\n<br/>\n\n[Your team has set up Codex to review pull requests in this repo](http://chatgpt.com/codex/settings/general). Reviews are triggered when you\n- Open a pull request for review\n- Mark a draft as ready\n- Comment \"@codex review\".\n\nIf Codex has suggestions, it will comment; otherwise it will react with 👍.\n\n\n\n\nCodex can also answer questions or update",
+   "sha": "c18b2aaf7346956215ce5afeea083f51f650f424",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052868+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3437005274",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3437005274",
+   "text": "COMMENTED ",
+   "sha": "c18b2aaf7346956215ce5afeea083f51f650f424",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052870+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3437014524",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3437014524",
+   "text": "COMMENTED ",
+   "sha": "c18b2aaf7346956215ce5afeea083f51f650f424",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052873+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3438445502",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3438445502",
+   "text": "COMMENTED ",
+   "sha": "7ea7f3479b6853dcdbcfe6ec63c84ebc96dd2cd6",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052876+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3438508620",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3438508620",
+   "text": "COMMENTED ",
+   "sha": "7ea7f3479b6853dcdbcfe6ec63c84ebc96dd2cd6",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052878+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3439389870",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3439389870",
+   "text": "COMMENTED ",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052882+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3440471149",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3440471149",
+   "text": "COMMENTED ",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052886+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3440484734",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3440484734",
+   "text": "APPROVED ",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052890+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3440486585",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3440486585",
+   "text": "COMMENTED \n### 💡 Codex Review\n\nHere are some automated review suggestions for this pull request.\n    \n\n<details> <summary>ℹ️ About Codex in GitHub</summary>\n<br/>\n\n[Your team has set up Codex to review pull requests in this repo](http://chatgpt.com/codex/settings/general). Reviews are triggered when you\n- Open a pull request for review\n- Mark a draft as ready\n- Comment \"@codex review\".\n\nIf Codex has suggestions, it will comment; otherwise it will react with 👍.\n\n\n\n\nCodex can also answer questions or update",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052895+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3440541495",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3440541495",
+   "text": "COMMENTED ",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052899+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3440555699",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3440555699",
+   "text": "COMMENTED ",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052904+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3440557913",
+   "url": "https://github.com/openai/codex/pull/6238#pullrequestreview-3440557913",
+   "text": "COMMENTED ",
+   "sha": "99a6734d56b98de9a6ad9c1c54abfbcc79717bea",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.052908+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "PR",
+   "b": "pulls/9823",
+   "url": "https://github.com/openai/codex/pull/9823",
+   "text": "fix: use `brew upgrade --cask codex` to avoid warnings and ambiguity 2026-01-27T00:21:09Z  Fixes #9822 \r\n\r\n### Summary\r\n\r\nMake the Homebrew upgrade command explicit by using `brew upgrade --cask codex`.\r\n\r\n### Motivation\r\n\r\nDuring the Codex self-update, Homebrew can emit an avoidable warning because the\r\nname `codex` resolves to a cask:\r\n\r\n```\r\nWarning: Formula codex was renamed to homebrew/cask/codex.\r\n````\r\n\r\nWhile the upgrade succeeds, this relies on implicit name resolution and produces\r\nunnecessary output during the update flow.\r\n\r\n### Why `--cask`\r\n\r\n* Eliminates warning/noise for users\r\n* Explicitly matches how Codex is distributed via Homebrew\r\n* Avoids reliance on name resolution behavior\r\n* Makes the command more robust if a `codex` formula is ever introduced\r\n\r\n### Context\r\n\r\nThis restores the `--cask` flag that was removed in #6238 after being considered\r\n“not necessary” during review: [https://github.com/openai/codex/pull/6238#discussion_r2505947880](https://github.com/openai/codex/pull/6238#discussion_r2505947880).",
+   "sha": "32b062d0e190943af7463f0f1aa257ce4977008a",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:43.950206+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "评审",
+   "b": "3708418626",
+   "url": "https://github.com/openai/codex/pull/9823#pullrequestreview-3708418626",
+   "text": "APPROVED ",
+   "sha": "f5687b5ecde2b92b4c9a55dd1fe12582c059fd3b",
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.078433+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "Release",
+   "b": "releases/tags/rust-v0.58.0",
+   "url": "https://github.com/openai/codex/releases/tag/rust-v0.58.0",
+   "text": "2025-11-13T18:04:00Z ### Highlights\r\n- Support for gpt5.1 models family. [Read more](www.openai.com/index/gpt-5-1)\r\n- App server enhancements: new JSON schema generator command, item started/completed events, macro cleanup, reduced boilerplate, and tightened duplicate-code hygiene (#6406 #6517 #6470 #6488).\r\n- Quality of life fixes: doc updates (web_search, SDK, config), TUI shortcuts inline, seatbelt/Wayland/brew/compaction/cloud-tasks bugfixes, clearer warnings, auth-aware status output, and OTEL test stabilization (#5889 #6424 #6425 #6376 #6421 #4824 #6238 #5856 #6446 #6529 #6541).\r\n\r\n### PRs Merged\r\n- #6381 — Improve world-writable scan (`917f39ec1`)\r\n- #5889 — feat(tui): Display keyboard shortcuts inline for approval options (`5beb6167c`)\r\n- #6389 — more world-writable warning improvements (`a47181e47`)\r\n- #6425 — Fix SDK documentation: replace “file diffs” with “file change notifications” (`8b80a0a26`)\r\n- #6421 — fix(seatbelt): Allow reading hw.physicalcpu (`c07461e6f`)\r\n- #5856 — fix(cloud-tasks): respect `cli_auth_credentials_store` config (`5f1fab0e7`)\r\n- #6387 — For npm upgrade on Windows, go through cmd.exe to get path traversal working (`625f2208c`)\r\n- #6437 — chore(deps): bump codespell-project/actions-codespell from ",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.507531+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "Release",
+   "b": "releases/tags/rust-v0.92.0",
+   "url": "https://github.com/openai/codex/releases/tag/rust-v0.92.0",
+   "text": "2026-01-27T11:50:52Z ## New Features\n- API v2 threads can now inject dynamic tools at startup and route their calls/responses end-to-end through the server and core tool pipeline. (#9539)\n- Added filtering on the thread list in the app server to make large thread sets easier to browse. (#9897)\n- Introduced a `thread/unarchive` RPC to restore archived rollouts back into active sessions. (#9843)\n- MCP servers can now define OAuth scopes in `config.toml`, reducing the need to pass `--scopes` on each login. (#9647)\n- Multi-agent collaboration is more capable and safer, with an explorer role, better collab event mapping, and max-depth guardrails. (#9817, #9818, #9918, #9899)\n- Cached `web_search` is now the default client behavior. (#9974)\n\n## Bug Fixes\n- Fixed a TUI deadlock/freeze under high streaming throughput by avoiding blocking sends on the main Tokio thread. (#9951)\n- The `web_search` tool now handles and displays all action types, and shows in-progress activity instead of appearing stuck. (#9960)\n- Reduced high CPU usage in collaboration flows by eliminating busy-waiting on subagents. (#9776)\n- Fixed `codex resume --last --json` so prompts parse correctly without conflicting argument errors. (#9475)\n- Windows sandbox logging n",
+   "sha": null,
+   "source": "GitHub API",
+   "fetched": "2026-12-14T17:23:44.659988+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "提交可达性",
+   "b": "0e0c00324a5af35f8995c7ff88df67b0f5594a58",
+   "url": "https://github.com/pallets/click/commit/0e0c00324a5af35f8995c7ff88df67b0f5594a58",
+   "text": "Keep track of `<stderr>` and `<stdout>` mix in `CliRunner` results (#2523) | 8.1.8 包含该提交 = False | 8.2.0 包含该提交 = True",
+   "sha": "0e0c00324a5af35f8995c7ff88df67b0f5594a58",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:44.676006+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "提交可达性",
+   "b": "f3a4363d1e8383df496adb31f2a6ed037f85380c",
+   "url": "https://github.com/pallets/click/commit/f3a4363d1e8383df496adb31f2a6ed037f85380c",
+   "text": "flush sys.stderr when CliRunner.invoke finalizes | 8.2.0 包含该提交 = False | 8.2.1 包含该提交 = True",
+   "sha": "f3a4363d1e8383df496adb31f2a6ed037f85380c",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:44.682771+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "提交可达性",
+   "b": "2f1a0e72af2189402b0a163d8c88157bd07c83cc",
+   "url": "https://github.com/anomalyco/opencode/commit/2f1a0e72af2189402b0a163d8c88157bd07c83cc",
+   "text": "fix(tui): open clicked transcript links, including wrapped rows (#53903) | v2.0.25 包含该提交 = False | v2.0.26 包含该提交 = True",
+   "sha": "2f1a0e72af2189402b0a163d8c88157bd07c83cc",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:44.691118+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "提交可达性",
+   "b": "788badd221d58a659003d4e416704c6f442bf098",
+   "url": "https://github.com/openai/codex/commit/788badd221d58a659003d4e416704c6f442bf098",
+   "text": "fix: update brew auto update version check (#6238) | rust-v0.57.0 包含该提交 = False | rust-v0.58.0 包含该提交 = True",
+   "sha": "788badd221d58a659003d4e416704c6f442bf098",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:44.699277+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "提交可达性",
+   "b": "32b062d0e190943af7463f0f1aa257ce4977008a",
+   "url": "https://github.com/openai/codex/commit/32b062d0e190943af7463f0f1aa257ce4977008a",
+   "text": "fix: use `brew upgrade --cask codex` to avoid warnings and ambiguity (#9823) | rust-v0.91.0 包含该提交 = False | rust-v0.92.0 包含该提交 = True",
+   "sha": "32b062d0e190943af7463f0f1aa257ce4977008a",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:44.708920+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "源码",
+   "b": "8.1.8 src/click/testing.py",
+   "url": "https://github.com/pallets/click/blob/934813e4d421071a1b3db3973c02fe2721359a6e/src/click/testing.py#L170-L188",
+   "text": "                       some circumstances.  Note that regular prompts\n                       will automatically echo the input.\n    :param mix_stderr: if this is set to `False`, then stdout and stderr are\n                       preserved as independent streams.  This is useful for\n                       Unix-philosophy apps that have predictable stdout and\n                       noisy stderr, such that each may be measured\n                       independently\n    \"\"\"\n\n    def __init__(\n        self,\n        charset: str = \"utf-8\",\n        env: t.Optional[t.Mapping[str, t.Optional[str]]] = None,\n        echo_stdin: bool = False,\n        mix_stderr: bool = True,\n    ) -> None:\n        self.charset = charset\n        self.env: t.Mapping[str, t.Optional[str]] = env or {}\n        self.echo_stdin = echo_stdin",
+   "sha": "934813e4d421071a1b3db3973c02fe2721359a6e",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:44.712165+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "源码",
+   "b": "8.2.0 src/click/testing.py",
+   "url": "https://github.com/pallets/click/blob/219206a18666624072fdbb803901e5eb7ce575a1/src/click/testing.py#L232-L249",
+   "text": "\n    .. versionchanged:: 8.2\n        Added the ``catch_exceptions`` parameter.\n\n    .. versionchanged:: 8.2\n        ``mix_stderr`` parameter has been removed.\n    \"\"\"\n\n    def __init__(\n        self,\n        charset: str = \"utf-8\",\n        env: cabc.Mapping[str, str | None] | None = None,\n        echo_stdin: bool = False,\n        catch_exceptions: bool = True,\n    ) -> None:\n        self.charset = charset\n        self.env: cabc.Mapping[str, str | None] = env or {}\n        self.echo_stdin = echo_stdin",
+   "sha": "219206a18666624072fdbb803901e5eb7ce575a1",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.596783+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "源码",
+   "b": "8.2.1 src/click/testing.py",
+   "url": "https://github.com/pallets/click/blob/fd183b2ced1cb5857784fe7fb22f4982f671f098/src/click/testing.py#L516-L529",
+   "text": "                exit_code = 1\n                exc_info = sys.exc_info()\n            finally:\n                sys.stdout.flush()\n                sys.stderr.flush()\n                stdout = outstreams[0].getvalue()\n                stderr = outstreams[1].getvalue()\n                output = outstreams[2].getvalue()\n\n        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n            stderr_bytes=stderr,\n            output_bytes=output,",
+   "sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.601304+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "源码",
+   "b": "8.2.1 tests/test_testing.py",
+   "url": "https://github.com/pallets/click/blob/fd183b2ced1cb5857784fe7fb22f4982f671f098/tests/test_testing.py#L344-L357",
+   "text": "def test_stderr():\n    @click.command()\n    def cli_stderr():\n        click.echo(\"1 - stdout\")\n        click.echo(\"2 - stderr\", err=True)\n        click.echo(\"3 - stdout\")\n        click.echo(\"4 - stderr\", err=True)\n\n    runner_mix = CliRunner()\n    result_mix = runner_mix.invoke(cli_stderr)\n\n    assert result_mix.output == \"1 - stdout\\n2 - stderr\\n3 - stdout\\n4 - stderr\\n\"\n    assert result_mix.stdout == \"1 - stdout\\n3 - stdout\\n\"\n    assert result_mix.stderr == \"2 - stderr\\n4 - stderr\\n\"",
+   "sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.605068+00:00"
+  },
+  {
+   "a": "pallets/click",
+   "rel": "源码",
+   "b": "8.2.1 tests/test_testing.py",
+   "url": "https://github.com/pallets/click/blob/fd183b2ced1cb5857784fe7fb22f4982f671f098/tests/test_testing.py#L455-L476",
+   "text": "def test_isolation_flushes_unflushed_stderr():\n    \"\"\"An un-flushed write to stderr, as with `print(..., file=sys.stderr)`, will end up\n    flushed by the runner at end of invocation.\n    \"\"\"\n    runner = CliRunner()\n\n    with runner.isolation() as (_, err, _):\n        click.echo(\"\\udce2\", err=True, nl=False)\n\n    assert err.getvalue() == b\"\\\\udce2\"\n\n    @click.command()\n    def cli():\n        # set end=\"\", flush=False so that it's totally clear that we won't get any\n        # auto-flush behaviors\n        print(\"gyarados gyarados gyarados\", file=sys.stderr, end=\"\", flush=False)\n\n    result = runner.invoke(cli)\n    assert result.stderr == \"gyarados gyarados gyarados\"",
+   "sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.608316+00:00"
+  },
+  {
+   "a": "pallets/flask",
+   "rel": "源码",
+   "b": "3.1.0 pyproject.toml",
+   "url": "https://github.com/pallets/flask/blob/ab8149664182b662453a563161aa89013c806dc9/pyproject.toml#L20-L32",
+   "text": "    \"Typing :: Typed\",\n]\nrequires-python = \">=3.9\"\ndependencies = [\n    \"Werkzeug>=3.1\",\n    \"Jinja2>=3.1.2\",\n    \"itsdangerous>=2.2\",\n    \"click>=8.1.3\",\n    \"blinker>=1.9\",\n    \"importlib-metadata>=3.6; python_version < '3.10'\",\n]\n\n[project.urls]",
+   "sha": "ab8149664182b662453a563161aa89013c806dc9",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.612077+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "源码",
+   "b": "v2.0.26 package.json",
+   "url": "https://github.com/anomalyco/opencode/blob/9b4ec5714d481559990db0a816d5dec19541a814/package.json#L54-L59",
+   "text": "      \"@hono/standard-validator\": \"0.2.0\",\n      \"@hono/zod-validator\": \"0.4.2\",\n      \"@opentui/core\": \"0.5.17\",\n      \"@opentui/keymap\": \"0.5.17\",\n      \"@opentui/solid\": \"0.5.17\",\n      \"@tanstack/solid-virtual\": \"3.13.37\",",
+   "sha": "9b4ec5714d481559990db0a816d5dec19541a814",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.615877+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "源码",
+   "b": "v2.0.26 packages/tui/package.json",
+   "url": "https://github.com/anomalyco/opencode/blob/9b4ec5714d481559990db0a816d5dec19541a814/packages/tui/package.json#L60-L64",
+   "text": "    \"@opencode/util\": \"workspace:*\",\n    \"@opentui/core\": \"catalog:\",\n    \"@opentui/keymap\": \"catalog:\",\n    \"@opentui/solid\": \"catalog:\",\n    \"@solid-primitives/event-bus\": \"1.1.2\",",
+   "sha": "9b4ec5714d481559990db0a816d5dec19541a814",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.619489+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "源码",
+   "b": "v2.0.26 packages/tui/src/ui/link.tsx",
+   "url": "https://github.com/anomalyco/opencode/blob/9b4ec5714d481559990db0a816d5dec19541a814/packages/tui/src/ui/link.tsx#L37-L48",
+   "text": " * Returns the hyperlink under a plain left click. opentui marks the release that ends a selection gesture with\n * `isDragging`, and a fresh \"cell\" selection means the pointer never moved; other releases, such as the end of a drag\n * that started outside text, are not clicks. Each rendered cell stores its full URL, so a click on any row of a wrapped\n * link resolves the whole link. Modified clicks are left to the terminal's own hyperlink handling.\n */\nexport function clickedLink(renderer: CliRenderer, event: MouseEvent) {\n  if (!event.isDragging || event.modifiers.ctrl || event.modifiers.alt || event.modifiers.shift) return\n  const selection = renderer.getSelection()\n  if (!selection?.isStart || selection.behavior !== \"cell\") return\n  return renderer.getLinkAt(event.x, event.y) ?? undefined\n}",
+   "sha": "9b4ec5714d481559990db0a816d5dec19541a814",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.625307+00:00"
+  },
+  {
+   "a": "anomalyco/opencode",
+   "rel": "源码",
+   "b": "v2.0.26 packages/tui/test/ui/link.test.tsx",
+   "url": "https://github.com/anomalyco/opencode/blob/9b4ec5714d481559990db0a816d5dec19541a814/packages/tui/test/ui/link.test.tsx#L35-L52",
+   "text": "    const head = rows.findIndex((row) => row.includes(\"https\"))\n    const tail = rows.findIndex((row) => row.includes(\"brake+pad\"))\n    const x = rows[head]!.indexOf(\"https\")\n    expect(tail).toBeGreaterThan(head)\n\n    await app.mockMouse.click(x, head)\n    await app.mockMouse.click(rows[tail]!.indexOf(\"brake\"), tail)\n    expect(opened).toEqual([url, url])\n\n    await app.mockMouse.click(0, head)\n    await app.mockMouse.click(x, head, 0, { modifiers: { ctrl: true } })\n    await app.mockMouse.click(x, head, 0, { modifiers: { shift: true } })\n    await app.mockMouse.click(x, head, 2)\n    await app.mockMouse.drag(0, head, x + 2, head)\n    await app.mockMouse.drag(0, 0, x + 2, head)\n    expect(opened).toEqual([url, url])\n\n    await app.mockMouse.click(rows[tail]!.indexOf(\"brake\"), tail)",
+   "sha": "9b4ec5714d481559990db0a816d5dec19541a814",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.629179+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "源码",
+   "b": "rust-v0.58.0 codex-rs/tui/src/updates.rs",
+   "url": "https://github.com/openai/codex/blob/9192b41122d78942d86e72498764a666532289c4/codex-rs/tui/src/updates.rs#L54-L57",
+   "text": "// We use the latest version from the cask if installation is via homebrew - homebrew does not immediately pick up the latest release and can lag behind.\nconst HOMEBREW_CASK_URL: &str =\n    \"https://raw.githubusercontent.com/Homebrew/homebrew-cask/HEAD/Casks/c/codex.rb\";\nconst LATEST_RELEASE_URL: &str = \"https://api.github.com/repos/openai/codex/releases/latest\";",
+   "sha": "9192b41122d78942d86e72498764a666532289c4",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.632928+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "源码",
+   "b": "rust-v0.91.0 codex-rs/tui/src/update_action.rs",
+   "url": "https://github.com/openai/codex/blob/3684bc646e0f1123e76a90f03cfb1111358f1aa1/codex-rs/tui/src/update_action.rs#L14-L20",
+   "text": "    pub fn command_args(self) -> (&'static str, &'static [&'static str]) {\n        match self {\n            UpdateAction::NpmGlobalLatest => (\"npm\", &[\"install\", \"-g\", \"@openai/codex\"]),\n            UpdateAction::BunGlobalLatest => (\"bun\", &[\"install\", \"-g\", \"@openai/codex\"]),\n            UpdateAction::BrewUpgrade => (\"brew\", &[\"upgrade\", \"codex\"]),\n        }\n    }",
+   "sha": "3684bc646e0f1123e76a90f03cfb1111358f1aa1",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.636836+00:00"
+  },
+  {
+   "a": "openai/codex",
+   "rel": "源码",
+   "b": "rust-v0.92.0 codex-rs/tui/src/update_action.rs",
+   "url": "https://github.com/openai/codex/blob/a09055074e082d70e8b92795b0cec1e969a6aaf9/codex-rs/tui/src/update_action.rs#L14-L20",
+   "text": "    pub fn command_args(self) -> (&'static str, &'static [&'static str]) {\n        match self {\n            UpdateAction::NpmGlobalLatest => (\"npm\", &[\"install\", \"-g\", \"@openai/codex\"]),\n            UpdateAction::BunGlobalLatest => (\"bun\", &[\"install\", \"-g\", \"@openai/codex\"]),\n            UpdateAction::BrewUpgrade => (\"brew\", &[\"upgrade\", \"--cask\", \"codex\"]),\n        }\n    }",
+   "sha": "a09055074e082d70e8b92795b0cec1e969a6aaf9",
+   "source": "Git",
+   "fetched": "2026-12-14T17:23:45.641332+00:00"
+  },
+  {
+   "a": "homebrew/brew",
+   "rel": "上游文档",
+   "b": "brew upgrade --cask",
+   "url": "https://docs.brew.sh/Manpage#upgrade-options-installed_formulainstalled_cask-",
+   "text": "Treat all named arguments as casks. If no named arguments are specified,\nupgrade only outdated casks.",
+   "sha": null,
+   "source": "Homebrew",
+   "fetched": "2026-12-14T17:23:46.730895+00:00"
+  }
+ ]
+}

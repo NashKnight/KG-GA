@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>GA × KG 课程项目架构与 Demo</title>
+<style>
+:root{--bg:#f4f7f5;--ink:#17332b;--muted:#6b7d75;--line:#dbe6df;--green:#16745a;--lime:#b9e7c9;--blue:#2f6ea6;--orange:#d88437;--card:#fff;--shadow:0 10px 30px rgba(23,51,43,.08)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}header{background:#12372d;color:#fff;padding:30px max(24px,calc((100% - 1200px)/2)) 26px}header h1{margin:0 0 6px;font-size:28px}header p{margin:0;color:#c5d9d1}.wrap{max-width:1200px;margin:auto;padding:28px 24px 60px}h2{margin:8px 0 18px;font-size:22px}h3{margin:0 0 8px;font-size:17px}.section{margin-bottom:38px}.arch-grid .arch-svg{height:145px}.arch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px}.card.featured{border:2px solid var(--green);padding:19px}.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:#e9f5ee;color:var(--green);font-size:12px;font-weight:700;margin-bottom:10px}.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:16px 0}.node{padding:8px 11px;border:1px solid #cfe0d6;border-radius:9px;background:#f8fbf9;font-size:13px}.arrow{color:var(--green);font-weight:bold}.small{color:var(--muted);font-size:13px}.arch-svg{width:100%;height:105px;background:#fbfdfb;border:1px solid var(--line);border-radius:10px;margin:10px 0}.arch-svg.complex{height:145px}.mini line{stroke:#9bb5a8;stroke-width:2}.mini text{font-size:10px;fill:#fff;text-anchor:middle}.raw{white-space:pre-wrap;background:#172b25;color:#d9f4e4;border-radius:9px;padding:11px;font:12px/1.55 ui-monospace,SFMono-Regular,monospace;margin:12px 0}.arch-foot{margin-top:14px;padding:13px 15px;background:#edf6f0;border-radius:10px;font-size:13px}.demo-head{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 13px;cursor:pointer}.tab.active{background:var(--green);color:#fff;border-color:var(--green)}.demo-summary{color:var(--muted);margin:0 0 16px}.demo-layout{display:grid;grid-template-columns:1.02fr .98fr;gap:18px}.dialogue{display:flex;flex-direction:column;gap:12px;min-height:455px}.bubble{padding:13px 15px;border-radius:12px;max-width:94%;border:1px solid var(--line)}.bubble.user{background:#f2f7f4;align-self:flex-start}.bubble.agent{background:#e7f4ec;align-self:flex-end;border-color:#c3dfce}.who{font-size:12px;font-weight:700;color:var(--green);margin-bottom:3px}.bubble.agent .who{color:#2f6ea6}.turn{display:none}.turn.active{display:block}.graph-card{min-height:455px}.graph-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.round{font-size:12px;color:var(--muted)}svg{width:100%;height:360px;background:#fbfdfb;border:1px solid var(--line);border-radius:12px}.edge{stroke:#a7bdb2;stroke-width:2}.edge.hot{stroke:var(--green);stroke-width:3}.edge.dash{stroke-dasharray:5 5}.g-node{stroke:#fff;stroke-width:2}.g-label{font-size:11px;fill:#23483b;text-anchor:middle}.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.controls{display:flex;justify-content:space-between;align-items:center;margin-top:13px}.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px;cursor:pointer}.btn.primary{background:var(--green);border-color:var(--green);color:#fff}.fail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.metric{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;font-size:13px}.metric strong{color:#a34f30}.why{margin:12px 0 0;padding:11px 13px;background:#fff7ef;border-radius:9px;color:#81512e;font-size:13px}.footer-note{color:var(--muted);font-size:12px;margin-top:17px}@media(max-width:850px){.arch-grid,.demo-layout,.fail-grid{grid-template-columns:1fr}.demo-head{display:block}.tabs{margin-top:12px}}
+.wrap{max-width:1320px}.demo-head{align-items:center}.demo-head h2{margin:0}.tabs button,.btn,button,input{font:inherit;cursor:pointer}button:disabled{opacity:.42;cursor:default}.demo-summary{color:var(--ink)}.bar,.tools,.cap,.lane,.jump{display:flex;align-items:center;gap:8px}.bar{background:#12372d;color:white;padding:13px;border-radius:12px;flex-wrap:wrap}.bar button,.bar input[type=number]{background:#295346;color:white;border:1px solid #618477;border-radius:7px;padding:5px 10px}.bar input[type=number]{width:70px;background:white;color:#12372d}.bar input[type=range]{accent-color:#91dfaf;flex:1;min-width:120px}.tools{flex-wrap:wrap;margin:12px 0}.tools button,.lane button,.why button{background:white;border:1px solid #d5e4dc;border-radius:6px;color:#245642;padding:3px 7px;font-size:13px}.tools button.on,.lane button.on,button:hover:not(:disabled){background:#147459;color:white}.demo-layout{grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);gap:14px}.cap{justify-content:space-between;font-size:14px;margin-bottom:10px}.board{padding:15px;min-width:0}.feed{height:clamp(470px,65vh,700px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.pair{padding:12px;border-left:3px solid transparent;border-bottom:1px solid var(--line);cursor:pointer}.pair.on{border-left-color:var(--green);background:#f4faf6}.bubble{max-width:100%;margin-bottom:9px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.bubble.user{background:white}.bubble.agent{background:#e5f4ed;margin-left:12px}.bubble pre,.full{font:13px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.feed summary,details summary{color:#166650;font-size:13px;cursor:pointer}.feed:after{content:'';display:block;height:85%}.lane{gap:4px;flex-wrap:wrap;margin:4px 0}.lane b{width:77px;font-size:12px;font-weight:500}.lane button{padding:0 3px;min-width:24px;font:12px/20px monospace}.lane.active b{color:#b45309;font-weight:bold}.lane button.key{background:#e4f2ff;color:#185789}.lane button.on{background:#bd580c;color:white}.board svg{height:auto;display:block;background:radial-gradient(#d9e7df .8px,transparent 1px) 0 0/14px 14px,#f9fcfa}.delta{background:#fff3df;color:#89460b;padding:9px 12px;border-radius:8px;font-size:14px;margin:9px 0}.gtext{font-size:13px;text-anchor:middle;font-weight:600}.link{cursor:pointer}.link:hover text{fill:#cb5100}.link:hover rect{stroke:#cb5100}.raw{min-height:110px;font-size:14px}.why button{margin-right:4px}.full{max-height:320px;overflow:auto}.small{color:#516c62}#failure{margin-top:24px}#failure details{margin-top:9px}#failure h3{margin-top:10px}
+@media(max-width:850px){.demo-layout{grid-template-columns:1fr}.wrap{padding:16px 10px}.feed{height:32vh;min-height:210px}.bar{font-size:13px}.demo-head{display:block}.board{padding:10px}.tabs{gap:4px}.tab{padding:6px;font-size:13px!important}.tools{gap:4px}.tools button{font-size:12px}.bar input[type=range]{min-width:40%}.lane b{width:65px}.cap{flex-wrap:wrap}}
+#schema{margin-top:32px}.subhead{font-size:20px;margin:18px 0 12px}.schema-card{margin:16px 0}.schema-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.schema-head h3{margin:0}.schema-head label{display:flex;gap:8px;align-items:center;font-size:14px;color:#0c604a}.schema-head input{accent-color:#147459}.diagram{overflow:auto}.diagram svg{height:auto;min-width:880px;display:block;margin:14px 0}.diagram text{text-anchor:middle;font-size:13px;font-weight:600}.diagram .minor{font:12px sans-serif}.diagram .ghost{opacity:.12}.diagram [data-hop]{transition:opacity .15s}.diagram .front rect{stroke:#d37723;stroke-width:2.5}.defgrid,.pipeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.defgrid article,.pipeline article{background:#f1f7f4;padding:15px;border-radius:10px;font-size:14px}.defgrid p,.pipeline p{margin:6px 0 0}.pipeline{grid-template-columns:repeat(4,minmax(0,1fr));counter-reset:step}.pipeline article{border-top:3px solid #19755b;counter-increment:step}#memory h4{margin:22px 0 12px}#memory h4:first-child{margin-top:0}#memory h4+p{font-size:14px;margin:0 0 12px}#memory article b{color:#14654d}#schema code{overflow-wrap:anywhere;font-size:13px;color:#155d4b}#schema summary{font-size:14px;margin-top:12px}#schema pre{max-height:300px;overflow:auto}.hopnote{border-left:3px solid #dd893b;background:#ffF5e9;padding:10px 14px;margin:0 0 16px}.schema-table{width:100%;border-collapse:collapse;font-size:14px}.schema-table td,.schema-table th{text-align:left;padding:9px;border-bottom:1px solid #dbe6df}.schema-table th{color:#17664d}#schema a{color:#166650} @media(max-width:850px){.defgrid,.pipeline{grid-template-columns:1fr}.schema-card{padding:12px}.schema-table{min-width:650px}}.feed a{color:#116e5a;overflow-wrap:anywhere}
+#plainPanel p{margin:6px 0;overflow-wrap:anywhere}#plainPanel .full{max-height:245px;margin-bottom:16px}#plainPanel a{color:#116e5a}
+#missionBar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+#mission{max-width:100%;font:inherit;color:#14654d;padding:7px;border-radius:8px;border:1px solid #acccbf;background:white}
+#missionBar a{color:#14654d}
+
+#demos .demo-layout{display:block}
+#demos .bar{margin:12px 0}
+#demos .feed{height:clamp(340px,46vh,560px);min-height:260px;resize:vertical}
+#demos .feed:after{height:100%}
+#demos .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;padding:9px}
+#demos .bubble{margin:0;max-width:none;min-width:0;padding:10px 14px}
+#demos .bubble.user{background:#f2f5fa}
+#demos .bubble.agent{background:#e7f5eb}
+#demos .answer{white-space:normal;line-height:1.6}
+#demos .answer .code{padding:9px 14px;background:#f9fcfa;border-radius:8px;white-space:pre-wrap;line-height:1.45;margin:0}
+#demos .answer table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+#demos .answer th,#demos .answer td{padding:5px 7px;border:1px solid #c5ddcf;text-align:left}
+#demos .answer code{font-size:.94em;overflow-wrap:anywhere}
+#demos .who{font-size:12px;display:block;margin-bottom:5px;font-weight:600}
+ .network{margin-top:14px;padding:16px;min-width:0}
+.maphead,.mapnav,.maphead .type{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.maphead{gap:16px;margin-bottom:12px}
+.maphead b{font-size:17px}.maphead small{color:#536a64}
+.maphead .type{font-size:14px;font-weight:600;gap:5px}
+.type:before{content:"";width:12px;height:12px;border-radius:4px;background:currentColor}
+.type.project{color:#255fa6}.type.repo{color:#11735a}.type.repo:before{border-radius:50%}
+.mapnav{margin-left:auto}
+.mapnav button{border:1px solid #c6d9cf;color:#195743;border-radius:6px;background:white;padding:4px 9px;font-size:13px}
+.mapnav button:hover,.mapnav button.active{background:#195743;color:white}
+.canvas{max-height:620px;overflow:auto;border:1px solid #dce7df;border-radius:12px;background:radial-gradient(#dce8e6 .8px,transparent 1px) 0 0/15px 15px,#fafcfb}
+.canvas svg{display:block;min-width:0;width:100%;height:auto;border:0;margin:0 auto;background:none}
+.canvas [data-node]{cursor:pointer;transition:opacity .14s}
+.canvas [data-node]:is(:hover,:focus) rect{stroke-width:2.6}
+@media(max-width:810px){.maphead{gap:9px}.mapnav{margin-left:0}#demos .pair{grid-template-columns:1fr;gap:6px}#demos .feed{height:clamp(340px,56vh,520px)}}
+#demos .pair.archive{padding-block:6px}
+#demos .answer{overflow-x:auto}
+#demos .answer table.sheet{min-width:645px;font-size:12px;background:#fff}
+#demos .sheet th{background:#195444;color:white}
+#demos .sheet td.miss{background:#ffedd6;color:#85440d}
+#demos .answer details summary{font-size:12px;color:#386355;cursor:pointer}
+#mission{max-width:100%}
+#demos .answer table.sheet{min-width:720px}
+.archUsage{font-size:13px;color:#356350;margin-bottom:8px}.archVerdict{padding:12px 16px;border-radius:10px;margin:8px 0 12px;background:#e7f4ed;color:#164d38;line-height:1.9}
+
+#results{margin:28px 0;overflow:auto;scroll-margin-top:24px;padding:0;border-radius:16px}
+#results table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums}
+#results caption{text-align:left;font-size:19px;font-weight:700;color:#173e33;padding:18px 20px}
+#results caption span{font-size:13px;font-weight:500;color:#426657;margin-left:16px}
+#results th,#results td{text-align:right;padding:8px 14px;border-bottom:1px solid #ddeae4}
+#results th:first-child{text-align:left;position:sticky;left:0}#results tbody th{background:#fff;text-align:left}#results thead th:nth-child(2){text-align:left}
+#results thead th{background:#173e33;color:#fff;font-size:14px}
+#budget,#resultBudget{font:inherit;font-size:14px;border:1px solid #abcfc0;border-radius:8px;color:#195743;background:#fff;padding:6px 9px;cursor:pointer}
+#results a{color:inherit;text-underline-offset:4px}
+#results .dual>*{background:#e8f6ef!important;color:#10543e;font-weight:700}
+#results .dual th[rowspan]{background:#f3f9f6!important;border-right:1px solid #dbe6df}
+#results select{margin-left:16px;font-size:14px}
+#results .rate{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#results small{font-size:12px;color:#527067}
+#results .track{height:4px;background:#cfdfd8;margin-top:6px;border-radius:5px;overflow:hidden}
+#results .track i{display:block;height:100%;background:#628c7b}
+#results .dual i{background:#0f8056}
+#results tbody tr:nth-last-child(-n+2)>*{background:#eaf1fb!important;border-color:#c8d8eb}
+#results tbody tr:nth-last-child(2)>*{border-top:2px solid #7899bf}
+#results tbody tr:nth-last-child(2) th[rowspan]{color:#244a73;font-size:16px}
+#graphPanel[hidden]{display:none!important}
+#keys{margin:0;max-width:100%}#mixedTasks{border:1px solid #afcfc0;border-radius:8px;background:white;color:#155840;font:inherit;padding:7px;max-width:100%}#keys:has(#mixedTasks){min-width:0;flex-wrap:wrap}#keys small{font-variant-numeric:tabular-nums;opacity:.82}#demos .tabs{flex-wrap:wrap}#missionBar{justify-content:space-between}
+#mode{font:inherit;font-size:14px;color:#155840;border:1px solid #b9d2c8;border-radius:8px;padding:6px;background:white}
+#graphPanel [hidden]{display:none!important}
+#demos .answer{overflow-wrap:anywhere}
+#demos .answer .upstream b{flex-basis:100%;font-size:13px;color:#245643}#demos .answer .upstream{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+#demos .answer .upstream a{background:#fff;border:1px solid #bddccc;border-radius:6px;padding:3px 8px;font-size:13px;text-decoration:none}
+#demos .answer .upstream a:hover{border-color:#16745a}
+#demos .cap{flex-wrap:wrap}
+#demos .upstream b{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px}
+#demos .upstream button{border:0;padding:0;background:none;text-decoration:underline;text-underline-offset:3px;color:#156049}
+#demos .versionDiff{font-variant-numeric:tabular-nums;background:#fff;border:1px solid #bddccc;padding:1px 6px;border-radius:6px;margin-left:auto}
+#demos .demo-head{flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>KG-GA · GitHub 项目考古学家</h1><a style="color:#caf2dd;float:right" href="#live">进入现场对话 ↗</a><p>从代码变更追到需求、评审和版本，再结合用户的项目记录回答问题。</p></header>
+<main class="wrap">
+<section class="section" id="architecture"><h2>一、架构</h2><h3 class="subhead">（1）架构对比</h3><div class="arch-grid">
+<article class="card"><span class="tag">KG · 知识图谱</span><h3>结构化事实检索</h3><p class="small">把仓库、提交、版本、事件和证据建成节点与关系，按实体和路径查询。</p><div class="flow"><span class="node">仓库图谱</span><span class="arrow">→</span><span class="node">图查询</span><span class="arrow">→</span><span class="node">事实片段</span></div><svg class="arch-svg" viewBox="0 0 330 105"><g class="mini"><line x1="55" y1="52" x2="145" y2="30"/><line x1="55" y1="52" x2="145" y2="75"/><line x1="185" y1="30" x2="270" y2="52"/><line x1="185" y1="75" x2="270" y2="52"/><circle cx="55" cy="52" r="19" fill="#2f6ea6"/><circle cx="165" cy="30" r="18" fill="#16745a"/><circle cx="165" cy="75" r="18" fill="#16745a"/><circle cx="270" cy="52" r="19" fill="#d88437"/><text x="55" y="56">仓库</text><text x="165" y="34">提交</text><text x="165" y="79">版本</text><text x="270" y="56">证据</text></g></svg><p class="small">沿仓库关系查找相关记录，返回可追溯的证据片段。</p></article>
+<article class="card"><span class="tag">GA · 无图</span><h3>用文字记忆查阅仓库资料</h3><p class="small">读取当前上下文，规划检索、代码阅读和总结步骤，生成面向用户的回答。</p><div class="flow"><span class="node">对话记忆</span><span class="arrow">→</span><span class="node">Agent 规划</span><span class="arrow">→</span><span class="node">搜索/工具</span></div><svg class="arch-svg" viewBox="0 0 330 105"><g class="mini"><line x1="55" y1="52" x2="145" y2="30"/><line x1="55" y1="52" x2="145" y2="75"/><line x1="165" y1="30" x2="260" y2="52"/><line x1="165" y1="75" x2="260" y2="52"/><circle cx="55" cy="52" r="19" fill="#2f6ea6"/><circle cx="165" cy="30" r="18" fill="#d88437"/><circle cx="165" cy="75" r="18" fill="#d88437"/><circle cx="260" cy="52" r="19" fill="#16745a"/><text x="55" y="56">对话</text><text x="165" y="34">规划</text><text x="165" y="79">工具</text><text x="260" y="56">回答</text></g></svg><p class="small">GA 可以查阅历史对话和 GitHub 档案，逐项核对提交、修改文件和发布标签。</p></article>
+<article class="card featured"><span class="tag">KG-GA · 有图</span><h3>用知识图谱连接项目决定与代码历史</h3><p class="small">GA 保留原有文字记忆，按需查询一张知识图谱，核对用户的部署条件与上游改动。</p><div class="flow"><span class="node">项目记忆</span><span class="arrow">→</span><span class="node">图谱查询</span><span class="arrow">→</span><span class="node">回答与依据</span></div><svg class="arch-svg complex" viewBox="0 0 520 145"><g class="mini"><line x1="260" y1="24" x2="120" y2="70"/><line x1="260" y1="24" x2="400" y2="70"/><line x1="120" y1="70" x2="65" y2="120"/><line x1="120" y1="70" x2="175" y2="120"/><line x1="400" y1="70" x2="345" y2="120"/><line x1="400" y1="70" x2="455" y2="120"/><line x1="175" y1="120" x2="345" y2="120" stroke="#16745a" stroke-width="3"/><circle cx="260" cy="24" r="20" fill="#2f6ea6"/><circle cx="120" cy="70" r="19" fill="#d88437"/><circle cx="400" cy="70" r="19" fill="#d88437"/><circle cx="65" cy="120" r="17" fill="#16745a"/><circle cx="175" cy="120" r="17" fill="#16745a"/><circle cx="345" cy="120" r="17" fill="#16745a"/><circle cx="455" cy="120" r="17" fill="#d88437"/><text x="260" y="28">知识图谱</text><text x="120" y="74">项目</text><text x="400" y="74">仓库</text><text x="65" y="124">需求</text><text x="175" y="124">决定</text><text x="345" y="124">提交</text><text x="455" y="124">版本</text></g></svg><div class="arch-foot">从项目决定找到相关仓库，再沿提交和版本关系判断当前环境是否包含修复。</div></article>
+</div><div id="schema">
+<h3 class="subhead">（2）知识图谱定义</h3>
+<div id="ontology">ONTOLOGY</div>
+<h3 class="subhead">（3）KG-GA 的特色</h3>
+<div id="memory" class="card schema-card">
+<h4>1. 一张知识图谱，两大类节点</h4>
+<div class="pipeline">
+<article><b>项目节点</b><p>GA 自主判断哪些需求和决定值得记住。不涉及 GitHub 时，只记录和查询项目相关信息。</p></article>
+<article><b>仓库节点</b><p>把 Issue、开发讨论、PR、提交和发布版本连起来，追查代码为什么改、哪些版本包含改动。</p></article>
+<article><b>节点如何关联</b><p>检索和引用关系把项目、对话轮次与仓库、资料 ID 连起来。后续追问可以沿这些关系找回依据。</p></article>
+<article><b>GA 如何记忆</b><p>GA 在 L1 记忆索引中找到图谱工具。项目事实作为 L2 扩展保存在会话的 SQLite 数据库里。GA 按需调取相关记录，和工作记忆一起使用。</p></article>
+</div>
+<h4>2. 从预置仓库资料出发，按需联网更新</h4>
+<div class="defgrid">
+<article><b>预先构建</b><p>KG-GA 参考 <a href="https://github.com/Prabodh-dev/code-archaeology" target="_blank" rel="noopener noreferrer">Prabodh-dev/code-archaeology</a> 的设计，用 GitHub 公开资料、Git 历史和软件包信息构建了图谱中的仓库节点和关系。</p></article>
+<article><b>联网补充</b><p>查询已收录的仓库资料无需联网。遇到新仓库、缺少记录或需要最新信息时，GA 可另行调用更新工具，联网搜索 GitHub。</p></article>
+<article><b>保存并复用</b><p>系统按来源保存新资料，更新仓库节点和关系。不同会话可复用公开知识，用户的项目决定仍保存在各自的会话中。</p></article>
+</div>
+<h4>3. 降低查证成本</h4>
+<div class="defgrid">
+<article><b>少翻几次历史记录</b><p>核对线上版本时，GA 可能要反复翻查文字笔记和对话，分清哪些升级已经上线、哪些已撤回。KG-GA 可以按项目和时间集中取回相关决定，缩小查找范围。</p></article>
+<article><b>少调用几次工具</b><p>从用户描述的故障找到相关 Issue 后，GA 可能要分别查 PR、提交、改动文件和发布版本。KG-GA 可以沿图谱中已有的关系，一次取回这些资料。</p></article>
+<article><b>减少模型往返和重复输入</b><p>GA 分步查证时，模型可能要多次读取上下文，决定下一步查什么。KG-GA 把关联查询交给图谱工具，模型拿到结果后就能集中分析，从而有机会减少调用轮数和重复输入的 Token。</p></article>
+</div>
+</div></div></section>
+<section id="demos">
+<div id="archaeology"><h2>二、Demo · 从应用故障追到 GitHub 改动</h2>
+</div>
+<div class="demo-head"><h3>项目回放</h3><div class="tabs"></div></div>
+<div id="missionBar"><div class="tools" id="keys"></div><a href="#results">查看对照</a></div>
+<div class="demo-layout">
+<div class="card board"><div class="cap"><b>对话时间线</b><span class="small">MODEL_NAME · <span id="trialCount"></span></span><select id="budget" aria-label="回放每题工具上限"><option value="5">每题最多 5 次工具</option><option value="10">每题最多 10 次工具</option></select><select id="mode" aria-label="对话组"><option value="graph">KG-GA · 有图</option><option value="plain">GA · 无图</option></select><span id="current"></span></div>
+<div class="feed" tabindex="0" aria-label="滚动查看项目消息与查证回答"></div>
+</div>
+<div class="bar"><button id="prev">上一轮</button><input id="seek" aria-label="回放进度" type="range" min="1" max="81" value="1"><button id="next">下一轮</button><form class="jump"><input id="num" aria-label="输入轮次" type="number" min="1" max="81" required value="1"> / <span id="max">81</span> <button>跳转</button></form><button id="end">最终回答</button></div>
+
+<div id="graphPanel"><article class="card network">
+<div class="maphead"><b>知识图谱</b><span class="type project">项目节点</span><span class="type repo">仓库节点</span><small id="kgCount"></small><div id="kgNav" class="mapnav"></div></div>
+<div class="canvas"><svg id="kgMap" aria-label="项目决定与 GitHub 仓库证据"></svg></div>
+</article></div></div>
+<section id="results" class="card">RESULT_TABLE</section>
+</section>
+{{live.html}}
+</main>
+<script>const runs=DATA_JSON;let data=runs[5];
+{{cases.js}}
+</script><script>
+{{live.js}}
+</script></body></html>

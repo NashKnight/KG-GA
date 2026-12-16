@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+.yarn/
+
+# Build outputs
+build/
+dist/
+out/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Runtime/data files
+*.log
+*.tmp
+*.bak
+*.orig
+logs/
+.pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python cache artifacts
+__pycache__/
+*.pyc
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tooling caches
+.cache/
+.turbo/
+.vercel/
+
+# Optional local database files
+*.sqlite
+*.sqlite-journal

@@ -1,0 +1,358 @@
+{
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/pallets/click/issues/2523/comments",
+      "fetched": "2026-12-15T10:42:55.893969+00:00",
+      "status": 200,
+      "remaining": "41",
+      "count": 13
+    },
+    {
+      "url": "https://api.github.com/repos/pallets/click/issues/2682/comments",
+      "fetched": "2026-12-15T10:42:55.894276+00:00",
+      "status": 200,
+      "remaining": "42",
+      "count": 6
+    },
+    {
+      "url": "https://api.github.com/repos/pallets/flask/releases/tags/3.1.0",
+      "fetched": "2026-12-15T10:42:55.894507+00:00",
+      "status": 200,
+      "remaining": "44"
+    },
+    {
+      "url": "https://api.github.com/repos/anomalyco/opencode/issues/44442/comments",
+      "fetched": "2026-12-15T10:42:55.894921+00:00",
+      "status": 200,
+      "remaining": "43",
+      "count": 2
+    },
+    {
+      "url": "https://api.github.com/repos/anomalyco/opencode/issues/53903/comments",
+      "fetched": "2026-12-15T10:42:56.261007+00:00",
+      "status": 200,
+      "remaining": "40",
+      "count": 0
+    },
+    {
+      "url": "https://api.github.com/repos/anomalyco/opentui/releases/tags/v0.5.17",
+      "fetched": "2026-12-15T10:42:56.276101+00:00",
+      "status": 200,
+      "remaining": "39"
+    },
+    {
+      "url": "https://registry.npmjs.org/@opentui%2fcore/0.5.17",
+      "fetched": "2026-12-15T10:42:56.582019+00:00",
+      "status": 200,
+      "remaining": null
+    },
+    {
+      "url": "https://api.github.com/repos/openai/codex/issues/9823/comments",
+      "fetched": "2026-12-15T10:42:56.585066+00:00",
+      "status": 200,
+      "remaining": "38",
+      "count": 2
+    },
+    {
+      "url": "https://api.github.com/repos/openai/codex/issues/6238/comments",
+      "fetched": "2026-12-15T10:42:56.588905+00:00",
+      "status": 200,
+      "remaining": "37",
+      "count": 1
+    },
+    {
+      "url": "https://registry.npmjs.org/@openai%2fcodex/0.91.0",
+      "fetched": "2026-12-15T10:42:56.594950+00:00",
+      "status": 200,
+      "remaining": null
+    },
+    {
+      "url": "https://api.github.com/repos/Homebrew/homebrew-cask/contents/Casks/c/codex.rb",
+      "fetched": "2026-12-15T10:42:56.917395+00:00",
+      "status": 200,
+      "remaining": "36"
+    }
+  ],
+  "items": [
+    {
+      "a": "pallets/click",
+      "b": "2523/1568380377",
+      "rel": "讨论",
+      "text": "All the tests but the `3.12-dev` job are passing. That is because Click is not compatible with the latest Python `3.12.0-beta.1`. See: https://github.com/pallets/click/issues/2524\r\n\r\nOther than that, this PR is ready to be reviewed or merged upstream.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1568380377",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1612960308",
+      "rel": "讨论",
+      "text": "PR has been rebased, all tests are passing. This PR is ready to be merged.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1612960308",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1627671788",
+      "rel": "讨论",
+      "text": "Following the recent 8.1.4 release, this PR has been rebased and is ready to be reviewed/merged.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1627671788",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1700615733",
+      "rel": "讨论",
+      "text": "All typing issues and conflicts have been fixed. The PR has been rebased on top of the latest `main` branch.\r\n\r\nThis PR is ready to be merged for the upcoming Click 8.2.x.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1700615733",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1703357136",
+      "rel": "讨论",
+      "text": "I think it makes more sense to deprecate/remove `mix_stderr`, and just always have `stdout`, `stderr`, and `output` attributes as described here. Doesn't seem useful to keep `mix_stderr` anymore.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1703357136",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1703750158",
+      "rel": "讨论",
+      "text": "> I think it makes more sense to deprecate/remove `mix_stderr`, and just always have `stdout`, `stderr`, and `output` attributes as described here. Doesn't seem useful to keep `mix_stderr` anymore.\r\n\r\nI like that. Let's remove it then.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1703750158",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1703760206",
+      "rel": "讨论",
+      "text": "`mix_stderr` has been removed, all conflicts fixed. This PR is ready to be merged.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1703760206",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1970399255",
+      "rel": "讨论",
+      "text": "FWIW, I think getting rid of mix_stderr makes sense.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1970399255",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/1970549200",
+      "rel": "讨论",
+      "text": "> FWIW, I think getting rid of mix_stderr makes sense.\r\n\r\nThanks for chiming in on an obscure cleanup PR! 😁",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-1970549200",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/2118808671",
+      "rel": "讨论",
+      "text": "I just fixed the merging conflict. This PR is ready to be merged upstream.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-2118808671",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/2118820287",
+      "rel": "讨论",
+      "text": "Thanks for keeping it up to date, sorry it's been so long. I will try to get to merging this during PyCon sprints.",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-2118820287",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/2118826279",
+      "rel": "讨论",
+      "text": "No worries @davidism ! Take your time, and do not hesitate to request some changes from my PR if needed. Thanks again for maintaining `click`! 🤗",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-2118826279",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2523/2453297061",
+      "rel": "讨论",
+      "text": "Thanks @AndreasBackx for merging it! The upcoming 8.2.0 looks great!",
+      "url": "https://github.com/pallets/click/pull/2523#issuecomment-2453297061",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.893969+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2682/2870192921",
+      "rel": "讨论",
+      "text": "As the author of #2636 I agree with this issue. My code that runs correctly when invoked at the command line fails when run in click. To make the test pass, I must change the production code to flush stderr which should be line buffered when running interactive (which the test harness should replicate). This bit me again with click 8.2.0 which changed how `CliRunner` handles `stderr` by now not including `stderr` in `CliRunner().invoke().output` and moving it to `CliRunner().invoke().stderr` which does not flush and thus causes the CLI to behave differently when run under test than it does in production. (#2523)",
+      "url": "https://github.com/pallets/click/issues/2682#issuecomment-2870192921",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894276+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2682/2870212271",
+      "rel": "讨论",
+      "text": "For anyone else running across this issue, I added an [atexit](https://docs.python.org/3/library/atexit.html) handler to flush `stderr` at exit. This \"fixes\" `CliRunner` to work when testing for expected output on `stderr`.",
+      "url": "https://github.com/pallets/click/issues/2682#issuecomment-2870212271",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894276+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2682/2895967169",
+      "rel": "讨论",
+      "text": "Thanks @rsyring, 8.2.1 will flush stderr in the test runner.",
+      "url": "https://github.com/pallets/click/issues/2682#issuecomment-2895967169",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894276+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2682/2896054668",
+      "rel": "讨论",
+      "text": "8.2.1 is available on PyPI.",
+      "url": "https://github.com/pallets/click/issues/2682#issuecomment-2896054668",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894276+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2682/2896070239",
+      "rel": "讨论",
+      "text": "Thanks @davidism and @sirosen.  👍",
+      "url": "https://github.com/pallets/click/issues/2682#issuecomment-2896070239",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894276+00:00"
+    },
+    {
+      "a": "pallets/click",
+      "b": "2682/2896136257",
+      "rel": "讨论",
+      "text": "Thank you!",
+      "url": "https://github.com/pallets/click/issues/2682#issuecomment-2896136257",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894276+00:00"
+    },
+    {
+      "a": "pallets/flask",
+      "b": "releases/tags/3.1.0",
+      "rel": "Release",
+      "text": "2024-11-13T18:29:05Z This is the Flask 3.1.0 feature release. A feature release may include new features, remove previously deprecated code, add new deprecations, or introduce potentially breaking changes. We encourage everyone to upgrade, and to use a tool such as [pip-tools](https://pypi.org/project/pip-tools/) to pin all dependencies and control upgrades. Test with warnings treated as errors to be able to adapt to deprecation warnings early.\r\n\r\nPyPI: https://pypi.org/project/Flask/3.1.0/\r\nChanges: https://flask.palletsprojects.com/en/stable/changes/#version-3-1-0\r\nMilestone: https://github.com/pallets/flask/milestone/33?closed=1\r\n\r\n- Drop support for Python 3.8. #5623\r\n- Update minimum dependency versions to latest feature releases. Werkzeug >= 3.1, ItsDangerous >= 2.2, Blinker >= 1.9. #5624, #5633\r\n- Provide a configuration option to control automatic option responses. #5496\r\n- `Flask.open_resource`/`open_instance_resource` and `Blueprint.open_resource` take an `encoding` parameter to use when opening in text mode. It defaults to `utf-8`. #5504\r\n- `Request.max_content_length` can be customized per-request instead of only through the `MAX_CONTENT_LENGTH` config. Added `MAX_FORM_",
+      "url": "https://github.com/pallets/flask/releases/tag/3.1.0",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894507+00:00"
+    },
+    {
+      "a": "anomalyco/opencode",
+      "b": "44442/5594025294",
+      "rel": "讨论",
+      "text": "this was the case in opencode1 too.",
+      "url": "https://github.com/anomalyco/opencode/issues/44442#issuecomment-5594025294",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894921+00:00"
+    },
+    {
+      "a": "anomalyco/opencode",
+      "b": "44442/5905430919",
+      "rel": "讨论",
+      "text": "Same on macOS: Ghostty 1.3.1 with OpenCode v2.0.20, which already ships `@opentui` 0.5.12.\n\nWith the default `\"mouse\": true`, a plain click, Cmd+click and Cmd+Shift+click on rendered URLs all do nothing. This happens for both bare URLs and Markdown links.\n\nWith `\"mouse\": false` in `cli.json`, Cmd+click opens the links right away, so the links themselves are fine; the click just never reaches the terminal. The downside is losing mouse scrolling and hover in the TUI.\n\nIn Ghostty's `Surface.zig` (v1.3.1), while a program has mouse reporting enabled, Ghostty only refreshes link hover and handles link clicks if Shift is held **and** the program hasn't requested shift capture (`XTSHIFTESCAPE`). Cmd+Shift+click also fails on macOS, unlike the Linux report above, so shift capture may be active here too (not confirmed).\n\n#51757 (letting modified clicks fall through to the terminal) looks like it would fix this without giving up mouse support.",
+      "url": "https://github.com/anomalyco/opencode/issues/44442#issuecomment-5905430919",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:55.894921+00:00"
+    },
+    {
+      "a": "anomalyco/opentui",
+      "b": "releases/tags/v0.5.17",
+      "rel": "Release",
+      "text": "2026-10-08T08:30:31Z ## What's Changed\n* native: detect OSC 8 hyperlinks in more terminals by @simonklee in https://github.com/anomalyco/opentui/pull/1575\n\n\n**Full Changelog**: https://github.com/anomalyco/opentui/compare/v0.5.16...v0.5.17",
+      "url": "https://github.com/anomalyco/opentui/releases/tag/v0.5.17",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:56.276101+00:00"
+    },
+    {
+      "a": "anomalyco/opentui",
+      "b": "@opentui/core@0.5.17",
+      "rel": "包元数据",
+      "text": "{\"name\": \"@opentui/core\", \"version\": \"0.5.17\", \"repository\": {\"url\": \"git+https://github.com/anomalyco/opentui.git\", \"type\": \"git\", \"directory\": \"packages/core\"}, \"bin\": null, \"engines\": {\"bun\": \">=1.3.0\", \"node\": \">=26.4.0\"}, \"optionalDependencies\": {\"@opentui/core-linux-x64\": \"0.5.17\", \"@opentui/core-win32-x64\": \"0.5.17\", \"@opentui/core-darwin-x64\": \"0.5.17\", \"@opentui/core-linux-arm64\": \"0.5.17\", \"@opentui/core-win32-arm64\": \"0.5.17\", \"@opentui/core-darwin-arm64\": \"0.5.17\", \"@opentui/core-linux-x64-musl\": \"0.5.17\", \"@opentui/core-linux-arm64-musl\": \"0.5.17\"}}",
+      "url": "https://registry.npmjs.org/@opentui%2fcore/0.5.17",
+      "sha": "6f0efd3330978d696b42db3d7d95d2042008312b",
+      "source": "npm",
+      "fetched": "2026-12-15T10:42:56.582019+00:00"
+    },
+    {
+      "a": "openai/codex",
+      "b": "9823/3795061318",
+      "rel": "讨论",
+      "text": "I have read the CLA Document and I hereby sign the CLA",
+      "url": "https://github.com/openai/codex/pull/9823#issuecomment-3795061318",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:56.585066+00:00"
+    },
+    {
+      "a": "openai/codex",
+      "b": "6238/3505520559",
+      "rel": "讨论",
+      "text": "@codex review it",
+      "url": "https://github.com/openai/codex/pull/6238#issuecomment-3505520559",
+      "sha": null,
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:56.588905+00:00"
+    },
+    {
+      "a": "openai/codex",
+      "b": "@openai/codex@0.91.0",
+      "rel": "包元数据",
+      "text": "{\"name\": \"@openai/codex\", \"version\": \"0.91.0\", \"repository\": {\"url\": \"git+https://github.com/openai/codex.git\", \"type\": \"git\", \"directory\": \"codex-cli\"}, \"bin\": {\"codex\": \"bin/codex.js\"}, \"engines\": {\"node\": \">=16\"}, \"optionalDependencies\": null}",
+      "url": "https://registry.npmjs.org/@openai%2fcodex/0.91.0",
+      "sha": null,
+      "source": "npm",
+      "fetched": "2026-12-15T10:42:56.594950+00:00"
+    },
+    {
+      "a": "homebrew/homebrew-cask",
+      "b": "Casks/c/codex.rb",
+      "rel": "上游文件",
+      "text": "cask \"codex\" do\n  arch arm: \"aarch64\", intel: \"x86_64\"\n  os macos: \"apple-darwin\", linux: \"unknown-linux-musl\"\n\n  version \"0.177.4\"\n  sha256 arm:          \"3bde8796924a26ba7a424aca76c739634bad495517d605b712dbf0a1c565c32c\",\n         intel:        \"2e2ab7331ff23b58c2cb3a16d9e8b63ffdafe67f206b81b8f82702b06551f18b\",\n         arm64_linux:  \"708fa553af00bb0ced3695b4d461517a27274aa95bb0d4431061e71f962c0f94\",\n         x86_64_linux: \"5723c51c71532ed4b14f842a1378b1662ec893164613f639aa61a6bdb13248e9\"\n\n  url \"https://github.com/openai/codex/releases/download/rust-v#{version}/codex-package-#{arch}-#{os}.tar.gz\"\n  name \"Codex\"\n  desc \"OpenAI's coding agent that runs in your terminal\"\n  homepage \"https://github.com/openai/codex\"\n\n  livecheck do\n    url :url\n    regex(/^rust[._-]v?(\\d+(?:\\.\\d+)+)$/i)\n    strategy :github_latest\n  end\n\n  binary \"bin/codex\"\n  generate_completions_from_executable \"bin/codex\", \"completion\"\n\n  zap rmdir: \"~/.codex\"\nend",
+      "url": "https://github.com/Homebrew/homebrew-cask/blob/main/Casks/c/codex.rb",
+      "sha": "1492d26e7cf8759cd050dcab8105a93971da4838",
+      "source": "GitHub API",
+      "fetched": "2026-12-15T10:42:56.917395+00:00"
+    }
+  ]
+}

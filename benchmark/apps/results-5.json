@@ -1,0 +1,3884 @@
+{
+ "rows": {
+  "graph": [
+   {
+    "arm": "graph",
+    "index": 0,
+    "q": "直播课堂里，学生退出后为什么还会继续取题？帮我查 Jinja 上游是怎么处理内层异步生成器的。线上那版有这个改动吗？我现在能在哪儿验证？",
+    "a": "**生产版没有这个修复，可以在直播课堂专用试验环境验证。**\n\n学生退出后，虽然服务已经关闭外层响应流，但旧版 Jinja 的 `Template.generate_async()` 没有正确关闭内部的 `root_render_func` 异步生成器，导致内层资源可能未及时释放。这与你们中途退出后仍在取题、出现生成器清理警告的现象吻合。\n\nJinja 上游通过 [PR #1960](https://github.com/pallets/jinja/pull/1960) 补齐异步生成器的显式 `aclose()` 清理，并增加异步回归测试，首个包含该修复的稳定版是 **3.1.5**。\n\n| 环境 | 版本及处理建议 |\n|---|---|\n| 生产直播服务 | **3.1.4**，按 2024-10-31 截止选取，不含修复，保持冻结 |\n| 专用试验环境 | 允许升级，建议用 **3.1.5** 做对照验证；当前实际部署版本未知 |\n| 老平板离线讲义 | 保持不变，不参与本次改动 |\n\n### 具体回归步骤\n\n在专用试验环境分别使用 `3.1.4` 和 `3.1.5`，保持相同业务代码及慢网条件：\n\n1. **增加观测点**：给每次取题分配独立请求 ID，记录取题次数、生成器 `finally` 执行时间及清理警告。\n2. **正常看完**：完整播放讲义，确认正常取题、结束后资源释放，作为基线。\n3. **第一页退出**：学生只看第一页就按返回键，确认外层流关闭后，内层生成器及时清理，不再发起新的取题请求。\n4. **老师切题**：旧题尚未读取完成时切换下一题，确认旧题停止读取，新旧题分别计数。\n5. **反复切课**：慢网下连续进入、退出课堂，检查是否残留取题任务、未关闭生成器警告或持续增长的后台请求。\n\n**验收标准**：退出或切题后旧请求停止增长，清理逻辑执行，无未关闭生成器警告，正常播放不受影响，始终保持按需读取，不将整节课预加载到内存。\n\n注意：上游修复了 Jinja 自身的生成器关闭问题，但对业务侧题库生成器的显式关闭问题只声明了部分改善，仍需实测，不能仅凭升级认定取题一定停止。\n\n### GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)|[3.1.4](https://github.com/pallets/jinja/releases/tag/3.1.4)|否\n\n**关联问题的范围说明：**\n\n- [#1956](https://github.com/pallets/jinja/issues/1956)：内层 `root_render_func` 未正确关闭，最直接对应本次故障，PR 明确声明修复。\n- [#1955](https://github.com/pallets/jinja/issues/1955)：`generate_async()` 返回类型标注不支持 `.aclose()`，同一 PR 明确声明修复。\n- [#1953](https://github.com/pallets/jinja/issues/1953)：业务异步生成器无法显式关闭，同一 PR 仅声明有所改善（`helps with`），并非完整修复。\n\n以上三个 Issue 关联的是同一次合入，并非三个独立提交。`3.1.4` 发布于 2024-05-05，`3.1.5` 发布于 2024-12-21，晚于生产封存截止日期。本次已核实提交包含关系，尚未实际部署或执行回归。",
+    "calls": [
+     "query_timeline",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 27.35,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "pallets/jinja"
+      },
+      "size": 356
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1960"
+       ],
+       "repo": "pallets/jinja"
+      },
+      "size": 4375
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "inputs": [
+     2618,
+     3316,
+     3486,
+     5195
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 1,
+    "q": "记账 App 导入法国小票时为什么会挑空格？请从 GitHub 找到早期反馈和后续改动，讲清支持范围是怎么扩大的。我们目前能直接用吗？",
+    "a": "**结论：生产环境目前不能直接兼容法国小票的三种空格。建议将导入服务的 Babel 从 `v2.14.0` 升级到至少 `v2.15.0`，回归通过后再上线。**\n\n### 一、为什么会挑空格？\n\n看起来一样的空格，实际上是不同的 Unicode 字符：\n\n| 字符 | Unicode | 常见来源 |\n|---|---|---|\n| 普通空格 | `U+0020` | OCR、键盘输入 |\n| 不换行空格 | `U+00A0` | 网页复制、俄语金额 |\n| 窄不换行空格 | `U+202F` | 法语标准金额 |\n\nBabel 根据 locale 确定千位分隔符。法语默认使用 `U+202F`，而你们的 OCR 会将其转换为普通空格，因此同一个金额可能解析失败。\n\n**支持范围经历了两次变化：**\n\n- **早期反馈 [Issue #637](https://github.com/python-babel/babel/issues/637)**：俄语金额 `12 345,123` 解析失败。早期修复仅让 `parse_decimal` 在预期为 `U+00A0` 时兼容普通空格，没有完整覆盖法语场景。\n- **后续扩展 [PR #1007](https://github.com/python-babel/babel/pull/1007)**：同时扩展 `parse_number` 和 `parse_decimal`，当 locale 本身以这三种空格之一作为分组符时，允许使用另外两种替代。并不是接受任意空白字符。\n\n俄语和法语遇到的是同一类问题，但早期修复的覆盖范围不同。\n\n### 二、我们目前能直接用吗？\n\n| 环境 | Babel 标签 | 三种空格兼容 |\n|---|---|---|\n| 生产环境（截至 2023-12-31） | `v2.14.0` | 不完整 |\n| 建议升级验证环境 | `v2.15.0` | 支持，需回归验证 |\n\n`v2.15.0` 发布于 2024-05-05，晚于生产镜像打包时间。这里是升级建议，不代表已部署。\n\n### 三、具体回归步骤\n\n1. 分别建立 `Babel==2.14.0` 和 `Babel==2.15.0` 两个隔离环境。\n2. 在两个环境运行相同测试，对比法语和俄语的解析结果：\n\n```python\nfrom decimal import Decimal\nfrom babel.numbers import parse_decimal, parse_number\n\nfor locale in (\"fr_FR\", \"ru_RU\"):\n    for sep in (\"\\u0020\", \"\\u00a0\", \"\\u202f\"):\n        amount = f\"12{sep}345,67\"\n        integer = f\"12{sep}345\"\n\n        assert parse_decimal(\n            amount, locale=locale, strict=False\n        ) == Decimal(\"12345.67\")\n\n        assert parse_number(\n            integer, locale=locale\n        ) == 12345\n```\n\n3. 新版应通过全部 12 个断言；旧版重点复现法国普通空格解析失败。\n4. 补充反例：制表符、换行符、错误分组，以及 `en_US` 金额，防止错误放宽输入规则。错误分组另做业务校验，不能依赖宽松解析。\n5. 用真实 OCR 和网页粘贴样本走完整导入流程，确认金额精度、小数逗号及报销单输出正确。\n\n**数据保护：**保留小票原图和金额原文，解析结果单独储存，不全局删除空格，不覆盖历史已入账金额。\n\n以上是建议回归方案，尚未实际执行。\n\n### 四、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|未知|未知|未知|未知|未知|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|未知\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|[#1007](https://github.com/python-babel/babel/pull/1007)|[c0fb56e6a5](https://github.com/python-babel/babel/commit/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648)|[babel/numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648/tests/test_numbers.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|否\n\n注：早期部分修复由 #1007 的正文明确追述，但在本次查询范围内未核实其独立 PR、提交及首发标签，因此标为未知，不将后续扩展提交误算为早期修复。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history",
+     "git_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 38.58,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "637",
+        "1007"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 2337
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "946efcdddb",
+        "aca7663728",
+        "8a1eef5ca6",
+        "9beda0bed2",
+        "79bcdf2640",
+        "d76db13414",
+        "3fb72cea61",
+        "5f7580d405",
+        "0364136183",
+        "3594836cd9",
+        "5fcc2535f9",
+        "05df10fd14",
+        "53a74f1c15",
+        "b203c672a2",
+        "456569a1bb",
+        "3af52a974d",
+        "7ebdf5a249"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 12192
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "inputs": [
+     2619,
+     3304,
+     4351,
+     5424,
+     5944,
+     9950
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 2,
+    "q": "文档站为什么读不了语言头留空的 PO 文件？帮我查 Babel 当时怎么改的，确认这是否意味着所有地方都能直接传空字符串。现有构建机要更新吗？",
+    "a": "**需要升级翻译构建机的 Babel，但不需要更新设备里的离线包。**\n\n- **故障原因：**旧版 Babel 读取 Django 导出的 PO 文件时，会尝试解析存在但值为空的 `Language:` 头，导致语言标识解析失败。问题出在文件头读取阶段，不一定是翻译内容有误。\n- **修复方式：**Babel 将空的 `Language:` 头视为未设置语言，与完全缺失该字段的情况一致，不猜测或填充语言。\n- **适用范围：**仅限 PO 的 MIME 文件头解析。**不代表所有接口都接受空字符串**，直接执行 `catalog.locale = \"\"` 仍会报错。\n- **版本判断：**按 2024 年 6 月 30 日的截止日期，文档站采用的最高稳定版为 `v2.15.0`，尚未包含修复。首个修复版是 2024 年 8 月 8 日发布的 `v2.16.0`，建议单独升级翻译构建机至该版本或更高的经验证稳定版。\n\n### 具体回归步骤\n\n在隔离测试环境中分别安装 `v2.15.0` 和 `v2.16.0`，使用相同的 `babel.messages.pofile.read_po()` 调用读取以下样本，不额外指定语言。\n\n| 测试样本 | v2.15.0 预期 | v2.16.0 预期 |\n|---|---|---|\n| 完全缺失 `Language:` 头 | 成功 | 成功 |\n| 存在 `\"Language: \\n\"` 空语言头 | 失败 | 成功，按未设置语言处理 |\n| 正常语言头，如 `Language: zh_CN` | 成功 | 成功，正确保留语言 |\n| 上次成功导出的旧 PO 包 | 成功 | 成功，译文及条目数不变 |\n| 手动执行 `catalog.locale = \"\"` | 报错 | 仍然报错 |\n\n验收时再断网执行完整翻译构建，确认无需在线补充地区数据，并单独检查翻译内容合法性。通过后再升级正式构建机，保持设备离线包不变。\n\n以上为回归方案及预期结果，尚未实际执行测试或升级生产环境。\n\n### GitHub 依据\n\n| 仓库全名 | 最相关的原始 Issue 编号 | 对应 PR 编号 | 合入提交前十位 | 改动源码路径 | 同次改动的测试路径 | 首个包含该提交的稳定标签 | 该服务现用标签 | 是否已含该提交 |\n|---|---|---|---|---|---|---|---|---|\n| [python-babel/babel](https://github.com/python-babel/babel) | [#1087](https://github.com/python-babel/babel/issues/1087) | [#1101](https://github.com/python-babel/babel/pull/1101) | [2ebc47e632](https://github.com/python-babel/babel/commit/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25) | [babel/messages/catalog.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/babel/messages/catalog.py) | [tests/messages/test_pofile.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/tests/messages/test_pofile.py) | [v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0) | [v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0) | 否 |\n\n[PR #1101](https://github.com/python-babel/babel/pull/1101) 的作者还明确说明：\n\n> Trying `catalog.locale = \"\"` by hand will still happily crash; this only affects MIME parsing.\n\n因此，这是一次**文件头解析兼容性修复，而非全局放宽语言参数校验**。现用标签按项目约定的截止日期确定，并非构建机现场检测结果。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 25.74,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1087",
+        "1101"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 2089
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "inputs": [
+     2618,
+     3307,
+     4357,
+     5399
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 3,
+    "q": "帮我查一下 Babel 在巴西葡语下显示一分钟和一小时时为什么会空白。GitHub 上是怎么处理最窄格式回退的？对照倒计时服务的镜像，给我一个不影响电视端的验证办法。",
+    "a": "**这是 Babel 的最窄格式回退缺陷，不是倒计时计算错误。生产镜像不包含该修复。**\n\n在 `pt_BR` 下，`format_timedelta()` 使用 `narrow` 格式时，部分时间单位缺少对应的最窄格式模板，旧版 Babel 没有正确回退到 `short`，导致一分钟和一小时返回空字符串。\n\n上游通过 [PR #1075](https://github.com/python-babel/babel/pull/1075) 补齐了 `narrow → short` 的回退逻辑，并增加回归测试。解决方案是使用同一语言环境的短格式，而不是拿英文缩写兜底。\n\n### 版本及验证环境\n\n| 环境 | Babel 版本 | 处理建议 |\n|---|---|---|\n| 倒计时生产镜像 | `v2.14.0` | 按 2023-12-31 截止选取，不含修复，保持不变 |\n| 巴西分校测试班 | 当前版本未知 | 允许更换服务端依赖，建议验证 `v2.15.0` |\n| 教室电视端 | 保留现有版本及配置 | 继续使用 `long`，不切换格式 |\n\n### 具体回归步骤\n\n**1. 隔离测试环境**\n\n复制倒计时服务的生产镜像，仅在巴西分校测试班部署对照实例，将 Babel 从 `2.14.0` 升级到 `2.15.0`。只将测试班手机端请求路由到新实例，电视端继续使用原服务。\n\n**2. 使用相同代码对照两个版本**\n\n```python\nfrom datetime import timedelta\nimport babel\nfrom babel.dates import format_timedelta\n\nprint(\"Babel:\", babel.__version__)\n\nfor locale in (\"pt_BR\", \"en_US\"):\n    for seconds in (1, 60, 120, 3600, 7200, 86400):\n        for fmt in (\"narrow\", \"short\", \"long\"):\n            result = format_timedelta(\n                timedelta(seconds=seconds),\n                format=fmt,\n                locale=locale,\n                add_direction=False,\n            )\n            print(locale, seconds, fmt, repr(result))\n```\n\n**3. 核对回归结果**\n\n| 测试场景 | 验收标准 |\n|---|---|\n| 巴西葡语，1 分钟 | `narrow` 不为空，缺少最窄模板时正确回退到 `short` |\n| 巴西葡语，1 小时 | 同上 |\n| 巴西葡语，2 分钟、2 小时 | 复数形式正常 |\n| 巴西葡语，1 秒、1 天 | 原本正常的显示没有退化 |\n| 英文界面 | 作为对照组，原有显示正常 |\n| 电视端完整格式 | `long` 与原镜像输出一致 |\n| 手机实际页面 | 不溢出、不缩小字号、不使用英文兜底、不增加方向词 |\n\n另外，在手机上实际观察 `61 → 60 → 59` 秒和 `3601 → 3600 → 3599` 秒的倒计时过程，确认临界值附近不会闪空。\n\n**回滚办法：** 将测试班手机端请求切回原镜像即可，不修改电视端配置，也不替换生产依赖。\n\n### GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#892](https://github.com/python-babel/babel/issues/892)|[#1075](https://github.com/python-babel/babel/pull/1075)|[c2e6c6e538](https://github.com/python-babel/babel/commit/c2e6c6e538418f4c195275c1afff831c4706c2e1)|[babel/dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/tests/test_dates.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|否\n\n**证据说明：**\n\n- [Issue #892](https://github.com/python-babel/babel/issues/892) 明确记录了 `pt_BR` 在 `narrow` 下，一分钟、一小时均返回 `''`，而一秒和一天正常，与此次故障直接吻合。\n- [PR #1075](https://github.com/python-babel/babel/pull/1075) 明确声明 `Fixes #892`，处理的是时间差格式化向 `short` 回退的问题。\n- `v2.14.0` 发布于 2023-12-12，是镜像截止日期内版本号最高的稳定版；`v2.15.0` 发布于 2024-05-05，是首个包含该合入提交的稳定版。\n- 一分钟和一小时属于**同一个上游问题、同一次修复**，因此表格只列一行。另一个涉及 `add_direction` 的 [PR #1163](https://github.com/python-babel/babel/pull/1163) 不属于本次无方向词的需求，不混入本次修复。\n\n以上已核实 GitHub 历史及标签包含关系。镜像版本按你指定的封存规则推定，尚未实际检查运行中的容器或执行测试班回归。",
+    "calls": [
+     "query_project",
+     "file_read",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 40.5,
+    "steps": 5,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "892",
+        "1075"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 1880
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     3879,
+     4113,
+     4906,
+     6141,
+     6939
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 4,
+    "q": "帮我沿 Babel 的 GitHub 历史查清楚，为什么严格模式会拒绝带千位分隔符和末尾零的金额？我们这台复核机有没有相关改动？别把它跟法国小票的问题混成一次修复。",
+    "a": "**结论：复核机没有包含严格模式末尾零的修复。** 按你指定的 2023-09-30 截止日期，最高稳定版本是 `v2.12.1`，而该问题首次修复于 `v2.14.0`。建议只在隔离副本验证，暂不升级复核机。\n\n### 一、为什么严格模式会误拒绝？\n\n这是 Babel 的 `parse_decimal(strict=True)` 格式校验缺陷，原始反馈是 [Issue #928](https://github.com/python-babel/babel/issues/928)，对应修复是 [PR #1042](https://github.com/python-babel/babel/pull/1042)。\n\n旧版在遇到千位分隔符时，会将输入与重新格式化后的标准字符串比较，但处理小数末尾零的逻辑有误。\n\n| 输入金额 | 去掉末尾零后 | 旧版用于比较的字符串 | 旧版结果 |\n|---|---|---|---|\n| `3,400.00` | `3,400.` | `3,400.` | 通过 |\n| `3,400.60` | `3,400.6` | `3,400.6.` | 错误拒绝 |\n| `3,400.6` | 无须去零 | 标准格式一致 | 通过 |\n\n问题在于旧逻辑额外拼接了小数点，导致含有非零小数且末尾带零的合法金额被判为格式错误，抛出 `NumberFormatError`。\n\n新版改进了小数尾零的处理，只针对小数部分进行合理的格式归一化比较。\n\n**这与法国小票的空格兼容问题是两次独立修复：**\n\n| 问题 | 修复 PR | 首个稳定版本 | 发布时间 |\n|---|---|---|---|\n| 严格模式误拒绝小数末尾零 | [#1042](https://github.com/python-babel/babel/pull/1042) | `v2.14.0` | 2023-12-12 |\n| 法语千位分隔空格兼容 | [#1007](https://github.com/python-babel/babel/pull/1007) | `v2.15.0` | 2024-05-05 |\n\n### 二、具体回归步骤\n\n**1. 建立两个隔离环境，不修改现有复核机。**\n\n- 基线环境：`Babel==2.12.1`\n- 修复验证环境：`Babel==2.14.0`\n\n选择 `v2.14.0` 作为验证版本，可以单独验证末尾零修复，不引入后续法国空格兼容改动。\n\n**2. 在两个环境运行相同的测试。**\n\n```python\nfrom decimal import Decimal\nimport pytest\nfrom babel.numbers import parse_decimal, NumberFormatError\n\n\n@pytest.mark.parametrize(\"raw, expected\", [\n    (\"3,400.00\", \"3400.00\"),\n    (\"3,400.60\", \"3400.60\"),\n    (\"3,400.600\", \"3400.600\"),\n    (\"3,400.6\", \"3400.6\"),\n    (\"3,400\", \"3400\"),\n])\ndef test_valid_amount(raw, expected):\n    result = parse_decimal(raw, locale=\"en_US\", strict=True)\n    assert result == Decimal(expected)\n\n\ndef test_invalid_grouping():\n    with pytest.raises(NumberFormatError):\n        parse_decimal(\"34,00.60\", locale=\"en_US\", strict=True)\n```\n\n**3. 对照预期结果。**\n\n| 测试输入 | `v2.12.1` 基线预期 | `v2.14.0` 修复预期 |\n|---|---|---|\n| `3,400.00` | 通过 | 通过 |\n| `3,400.60` | 误拒绝 | 通过 |\n| `3,400.600` | 误拒绝 | 通过 |\n| `3,400.6` | 通过 | 通过 |\n| `3,400` | 通过 | 通过 |\n| `34,00.60` | 拒绝 | 拒绝 |\n\n**4. 验证复核页面的数据保真。**\n\n- 始终保留 `strict=True`，不能以关闭严格校验绕过问题。\n- 金额计算继续使用 `Decimal`，不转为 `float`。\n- 单独保存用户输入原文，确保 `3,400.60` 不会在复核页面变成 `3,400.6`。\n- 确认错误分组仍然无法提交。\n\n以上为回归方案及预期结果，尚未实际执行，也未变更任何部署。\n\n### 三、GitHub 依据\n\n以下按两个服务各自的依赖截止日期判断，不将隔离验证版本视为现用版本。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#928](https://github.com/python-babel/babel/issues/928)|[#1042](https://github.com/python-babel/babel/pull/1042)|[946efcdddb](https://github.com/python-babel/babel/commit/946efcdddb73d4470f2dc4e689aef0477a0ca02f)|[babel/numbers.py](https://github.com/python-babel/babel/blob/946efcdddb73d4470f2dc4e689aef0477a0ca02f/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/946efcdddb73d4470f2dc4e689aef0477a0ca02f/tests/test_numbers.py)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|[v2.12.1](https://github.com/python-babel/babel/releases/tag/v2.12.1)（复核机）|否\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|[#1007](https://github.com/python-babel/babel/pull/1007)|[c0fb56e6a5](https://github.com/python-babel/babel/commit/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648)|[babel/numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648/tests/test_numbers.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)（导入服务）|否\n\n版本判定依据：\n\n- **复核机**：截至 2023-09-30，最高稳定标签为 `v2.12.1`；下一稳定标签 `v2.13.0` 于 2023-10-03 发布。\n- **导入服务**：截至 2023-12-31，最高稳定标签为 `v2.14.0`。\n- 末尾零修复提交首次包含于 `v2.14.0`，空格兼容提交首次包含于 `v2.15.0`，均已按 GitHub 历史档案的提交包含关系核对，而非仅依据发布时间推断。\n\n**本次建议仅验证复核机的 #1042 修复，不调整法国小票导入服务。**",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 40.9,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "928",
+        "1007"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 4826
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26
+    ],
+    "inputs": [
+     3990,
+     4735,
+     5783,
+     7694
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 5,
+    "q": "Babel 什么时候开始支持按总参数个数区分同名翻译函数？请从 GitHub 的功能请求查到实现和测试，告诉我现有提取机能不能配置出来，以及如何验收两种调用。",
+    "a": "**Babel 从 2023 年 10 月 3 日发布的 `v2.13.0` 开始支持按总参数个数区分同名翻译函数。现有提取机不支持，需要升级。**\n\n- **功能实现：**新增 GNU gettext 风格的 `t` 说明符，允许同一个函数名根据参数总数采用不同的提取规则。\n- **生产提取机：**按 2023 年 6 月 30 日封存时的最高稳定版计算，为 `v2.12.1`，无法仅靠配置实现该功能。\n- **试验环境：**建议先使用 `v2.13.0` 扫描小型示例仓库，无需修改旧函数名，也无需引入第二套扫描流水线。\n- **翻译构建机：**与提取机分开管理，本次不涉及其升级。\n\n### 一、如何配置\n\n假设现有翻译函数名为 `_`，升级后可以使用：\n\n```bash\npybabel extract --no-default-keywords \\\n  -k '_:1,1t' \\\n  -k '_:1c,2,2t' \\\n  -o messages.pot ./sample\n```\n\n| 配置 | 含义 |\n|---|---|\n| `_:1,1t` | 恰好一个参数时，提取第一个参数作为正文 |\n| `_:1c,2,2t` | 恰好两个参数时，第一个参数作为上下文，第二个参数作为正文 |\n| `1t`、`2t` | 限定函数调用的参数总数 |\n| `1c` | 指定第一个参数为上下文 |\n\n这里使用 `--no-default-keywords`，避免默认的 `_` 提取规则干扰验收。正式迁移时需保留项目中其他必要的翻译关键字。\n\n### 二、具体回归步骤\n\n**1. 准备小型示例仓库**\n\n创建 `sample/example.py`：\n\n```python\n_(\"保存\")\n_(\"按钮\", \"提交\")\n_(\"菜单\", \"打开\")\n_(\"对话框\", \"打开\")\n```\n\n**2. 分别进行新旧版本对照**\n\n- 在隔离环境使用 `v2.12.1`，记录原有提取结果及新配置的兼容情况。\n- 在另一隔离环境使用 `v2.13.0`，执行上述提取命令。\n- 不直接修改生产提取机。\n\n**3. 核对生成的 POT 文件**\n\n预期有效翻译条目如下，忽略文件头和源码位置注释：\n\n```po\nmsgid \"保存\"\nmsgstr \"\"\n\nmsgctxt \"按钮\"\nmsgid \"提交\"\nmsgstr \"\"\n\nmsgctxt \"菜单\"\nmsgid \"打开\"\nmsgstr \"\"\n\nmsgctxt \"对话框\"\nmsgid \"打开\"\nmsgstr \"\"\n```\n\n**4. 按以下标准验收**\n\n| 验收项 | 通过标准 |\n|---|---|\n| 单参数调用 | 正确提取“保存”，不附加上下文 |\n| 双参数调用 | 正确提取“提交”，上下文为“按钮” |\n| 正文漏提检查 | “保存”“提交”“打开”均存在 |\n| 上下文误收检查 | 不出现独立的 `msgid \"按钮\"`、`msgid \"菜单\"` 或 `msgid \"对话框\"` |\n| 相同正文、不同上下文 | 两条“打开”分别保留，不错误合并 |\n| 条目数量 | 除 POT 文件头外，恰好四条有效翻译条目 |\n\n还可以增加一个三参数调用作为反例，验证总参数个数不匹配时不会被上述两条规则提取。\n\n**验收通过后再安排生产提取机升级，暂不将新生成的翻译模板发送给合作方。**\n\n以上为回归方案及预期结果，尚未实际执行扫描或升级生产环境。\n\n### 三、GitHub 依据\n\n| 仓库全名 | 最相关的原始 Issue 编号 | 对应 PR 编号 | 合入提交前十位 | 改动源码路径 | 同次改动的测试路径 | 首个包含该提交的稳定标签 | 该服务现用标签 | 是否已含该提交 |\n|---|---|---|---|---|---|---|---|---|\n| [python-babel/babel](https://github.com/python-babel/babel) | [#1014](https://github.com/python-babel/babel/issues/1014) | [#1015](https://github.com/python-babel/babel/pull/1015) | [6fc07a27c0](https://github.com/python-babel/babel/commit/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1) | [babel/messages/extract.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/extract.py)、[babel/messages/frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/frontend.py) | [tests/messages/test_frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/tests/messages/test_frontend.py) | [v2.13.0](https://github.com/python-babel/babel/releases/tag/v2.13.0) | [v2.12.1](https://github.com/python-babel/babel/releases/tag/v2.12.1) | 否 |\n\n证据链：\n\n1. [Issue #1014 — Feature request: Support gettext-like \"t\" specifier in keywords](https://github.com/python-babel/babel/issues/1014)：原始功能请求明确提出通过参数总数区分 `_(message)` 和 `_(context, message)` 等调用，与文档站的需求一致。\n2. [PR #1015 — Support 't' specifier in keywords](https://github.com/python-babel/babel/pull/1015)：明确声明 `Fixes #1014`，实现该功能。\n3. [合入提交 6fc07a27c0](https://github.com/python-babel/babel/commit/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1)：同时修改提取逻辑、命令行前端、回归测试及[命令行文档](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/docs/cmdline.rst)。\n4. 标签包含关系确认：`v2.12.1` 不包含该提交，`v2.13.0` 是首个包含该提交的稳定标签。\n\n**最终建议：只需升级 Babel 提取机并调整关键词配置，不需要重命名现有翻译函数。** 现用标签按项目给定的封存截止日期推定，并非现场检测结果。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 33.06,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1014",
+        "1015"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 1866
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26
+    ],
+    "inputs": [
+     3645,
+     4356,
+     5407,
+     6385
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 6,
+    "q": "直播课堂的练习扩展为什么会先读到结束标记？能从 Python-Markdown 的讨论追到具体的解析顺序变化吗？我想保留原来的 HTML 结构，网页预览能单独解决吗？",
+    "a": "**可以单独升级网页预览的 Python-Markdown，保留原有 HTML 结构，不需要修改练习扩展的标记语法。网页生产版尚未包含这个修复。**\n\n### 一、为什么会先读到结束标记？\n\n这是 Python-Markdown 的 `md_in_html` 扩展在嵌套块级 HTML 时存在的解析顺序问题，与你们的现象高度吻合。\n\n上游 [Issue #1502](https://github.com/Python-Markdown/markdown/issues/1502) 给出了几乎相同的复现案例：\n\n```html\n<div class=\"my-div\" markdown>\n\n/// 1\n\n<p>\n练习内容\n</p>\n\n/// 2\n\n</div>\n```\n\n| 场景 | 扩展收到的事件顺序 |\n|---|---|\n| 不加外层 HTML | `/// 1` → `/// 2` |\n| 旧版嵌套 HTML | `/// 2` → `/// 1` |\n| 修复后的预期顺序 | `/// 1` → `/// 2` |\n\n你们的练习扩展依赖开始、结束标记维护状态，因此解析顺序颠倒后，就会出现尚未打开练习却先收到关闭事件的问题。\n\n上游通过 [PR #1503](https://github.com/Python-Markdown/markdown/pull/1503) 改变了解析方式：\n\n- **占位符扁平化**：将嵌套 HTML 内容转换成占位符，避免嵌套结构打乱处理顺序。\n- **按源码顺序展开**：解析器线性读取，遇到对应占位符时再展开处理。\n- **保留真实父节点**：不再通过临时标签处理内容，让自定义扩展获得正确的父节点上下文。\n\n这项修改解决的是解析器内部的处理顺序，不要求删除分组、折叠容器或提示框，也不需要在入库时提前将 Markdown 展开成 HTML。\n\n### 二、版本及验证环境\n\n| 环境 | Python-Markdown 版本 | 处理建议 |\n|---|---|---|\n| 网页解析生产服务 | `3.7` | 按 2024-12-31 截止选取，不含修复，暂不变更 |\n| 教师网页预览测试入口 | 当前版本未知 | 单独部署 `3.8` 验证 |\n| 学生访问入口 | 保持现状 | 不接入测试实例 |\n| 老平板离线讲义 | 保持现状 | 不修改依赖和渲染方式 |\n| 直播服务 | 独立服务 | 不调整 Jinja 及其运行环境 |\n\n`3.7` 发布于 2024-08-16，`3.8` 发布于 2025-04-09。后者是首个包含此次修复的稳定标签，晚于网页解析服务的封存截止日期。\n\n### 三、具体回归步骤\n\n**1. 建立独立的教师预览对照环境**\n\n复制网页解析服务，保留相同的业务代码、自定义扩展及扩展注册顺序，仅替换 Python-Markdown 版本。\n\n```bash\n# 基线环境\npip install \"Markdown==3.7\"\n\n# 独立测试环境\npip install \"Markdown==3.8\"\n```\n\n以上命令分别在两个隔离环境中执行，不直接替换生产依赖。\n\n**2. 使用同一份 Markdown 源文件复现**\n\n保留老师原来的 HTML 结构，使用现有练习扩展的实际开始、结束语法，分别测试以下场景：\n\n| 回归场景 | 验收标准 |\n|---|---|\n| 不包含 HTML 的普通练习 | 开始、结束事件顺序正常 |\n| 单层折叠练习 | 开始事件先于结束事件 |\n| 双层折叠练习 | 内外层事件正确配对 |\n| 练习中包含 `<p>` 等块级 HTML | 不再提前收到结束标记 |\n| 分组中包含提示框 | 分组及提示框父子关系正确 |\n| 连续多个练习 | 不串题、不重复关闭、不残留状态 |\n| 嵌套单行 HTML | 不出现内外层标签倒置 |\n| 行内代码包含 HTML 标签 | 按代码文本显示，不误解析为实际控件 |\n\n**3. 对照现有事件日志**\n\n重点验证最容易出错的双层折叠场景。假设外层练习为 A、内层练习为 B，预期日志为：\n\n```text\nSTART A\nSTART B\nEND   B\nEND   A\n```\n\n自动化断言应检查：\n\n- 每个结束事件都有对应的开始事件。\n- 嵌套关闭顺序符合后进先出。\n- 每个标记只触发一次。\n- 解析完成后练习状态栈为空。\n\n**4. 对照最终 HTML 结构**\n\n不要只检查事件顺序，还要检查生成的 DOM：\n\n- 折叠容器、分组、提示框层级正确。\n- 原有业务 `class`、`id` 和必要属性保留。\n- 展开、收起及练习交互正常。\n- Markdown 源文件保持不变。\n\n建议按 DOM 结构比较，而不是要求输出 HTML 字符串逐字一致，避免无关的换行和空白差异影响验收。\n\n**回滚办法：** 关闭教师测试入口或将其切回 `3.7` 实例即可，不涉及源文件迁移，也不需要修改学生端、老平板或直播服务。\n\n### 四、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[Python-Markdown/markdown](https://github.com/Python-Markdown/markdown)|[#1502](https://github.com/Python-Markdown/markdown/issues/1502)|[#1503](https://github.com/Python-Markdown/markdown/pull/1503)|[f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)|[markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/inlinepatterns.py)|[tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/tests/test_syntax/extensions/test_md_in_html.py)|[3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8)|[3.7](https://github.com/Python-Markdown/markdown/releases/tag/3.7)|否\n\n**关联讨论及证据范围：**\n\n- [Issue #1502](https://github.com/Python-Markdown/markdown/issues/1502)：嵌套块级 HTML 导致内容处理顺序颠倒，原帖直接提供了标记事件日志，是本次故障最相关的原始问题。\n- [Issue #1074](https://github.com/Python-Markdown/markdown/issues/1074)：嵌套单行 HTML 出现内外层标签倒置，适合作为结构兼容性回归用例。\n- [Issue #1075](https://github.com/Python-Markdown/markdown/issues/1075)：HTML 容器内的行内代码转义异常，适合作为额外的渲染回归用例。\n- [PR #1503](https://github.com/Python-Markdown/markdown/pull/1503)：明确描述占位符扁平化、线性展开和真实父节点上下文的处理方式。\n\n后三者涉及的关联讨论指向同一个 PR；本次针对解析顺序的改动只有一次合入，因此主表只列一行，不重复计算。\n\n**目前已核实上游讨论、合入提交、变更文件和稳定标签包含关系。** 网页生产版本按你指定的封存规则推定，教师预览实际部署版本未知，尚未执行业务回归。直播课堂试验环境中异步警告暂时没有复现，也不能作为此次 Markdown 解析问题已经修复的依据。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 59.04,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 418
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1502",
+        "1503"
+       ],
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 4540
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "inputs": [
+     5260,
+     6022,
+     6210,
+     7948
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 7,
+    "q": "记账 App 取消下载后连接还被占着，跟 Jinja 关闭内部渲染流的历史问题吻合吗？查清导出镜像里有没有那次改动，告诉我怎么区分模板问题和我们自己的连接清理问题。",
+    "a": "**结论：症状与 Jinja 的历史问题高度吻合，但你们的导出生产镜像已经包含那次修复。** 目前不能直接归因于 Jinja，建议优先排查取消下载时的资源清理链路。\n\n## 一、为什么说症状吻合？\n\nJinja 的 [Issue #1956](https://github.com/pallets/jinja/issues/1956) 描述的正是 `Template.generate_async()` 关闭时，内部 `root_render_func` 异步生成器没有被正确关闭的问题。\n\n这与你们观察到的现象一致：外层迭代器已经关闭，内部生成器却没有退出，导致它持有的数据库连接迟迟未归还。\n\n[PR #1960](https://github.com/pallets/jinja/pull/1960) 修复了相关异步生成器关闭问题，首次包含于 `3.1.5`。\n\n| 核对项 | 结果 |\n|---|---|\n| 导出生产镜像截止日期 | 2025-02-28 |\n| 截止日期内最高稳定标签 | `3.1.5` |\n| 首个包含修复的稳定标签 | `3.1.5` |\n| 生产镜像是否已包含修复 | **是** |\n| 下一稳定标签 | `3.1.6`，2025-03-05 发布，不计入 |\n\n版本结论依据是你提供的镜像构建规则及 GitHub 提交包含关系，不是对运行中容器的现场检查。\n\n**关键区别：Jinja 负责关闭自己的渲染生成器，但不等于它能保证你们创建的数据库游标、会话和连接全部正确释放。**\n\n## 二、具体回归步骤\n\n只在**预发环境**操作，不修改生产镜像，继续流式生成报销单，不完整缓存文件、不落临时盘。\n\n### 1. 建立三组对照\n\n使用同一份报表数据，将测试数据库连接池限制为一个连接，禁止额外溢出连接。\n\n| 组别 | 预发环境配置 | 验证目的 |\n|---|---|---|\n| A：历史基线组 | Jinja `3.1.4` | 尝试复现修复前的问题 |\n| B：生产同版本组 | Jinja `3.1.5` | 验证已有修复是否有效 |\n| C：无模板对照组 | 绕过 Jinja，直接流式读取数据库并输出 | 隔离应用自身的连接清理问题 |\n\nA 组仅为历史回归实验，不是生产降级建议。C 组保留相同的下载接口、数据库访问逻辑和取消机制。\n\n### 2. 给资源释放链路增加日志\n\n按请求 ID 记录时间戳，至少覆盖以下事件：\n\n- 数据库连接借出。\n- 第一屏实际数据发送完成。\n- 客户端断开、服务端收到取消信号。\n- 外层响应迭代器关闭。\n- Jinja 内部渲染生成器退出。\n- 数据库行生成器进入 `finally`。\n- 游标、会话关闭。\n- 数据库连接实际归还连接池。\n\n特别注意：**执行了关闭代码，不等于连接已经归还。** 最终以连接池的归还事件和下一请求能否成功借出连接为准。\n\n### 3. 重现真实取消场景\n\n每组执行相同操作：\n\n1. 完整下载一次，确认正常路径没有连接泄漏。\n2. 再次下载，等待第一屏实际报销数据出现后立即取消。\n3. 不等待垃圾回收，立即发起第二次下载，再次取消。\n4. 发起第三次下载，检查是否能立即取得唯一连接。\n5. 重复上述取消流程至少 20 轮，统计连接归还耗时和连接池等待次数。\n\n另外补一组不经过 HTTP 的测试，直接提前退出 `generate_async()`，并显式关闭渲染流：\n\n```python\nfrom contextlib import aclosing\n\nasync with aclosing(template.generate_async(rows=rows)) as stream:\n    async for chunk in stream:\n        if first_page_received(chunk):\n            break\n```\n\n其中 `first_page_received` 为测试用的首屏判断函数。这样可以区分模板本身的关闭行为和 HTTP 框架传播取消信号的行为。\n\n### 4. 根据结果定位责任\n\n| 观察结果 | 更可能的原因 |\n|---|---|\n| A 失败，B、C 正常 | 符合 Jinja 历史缺陷，现有修复有效 |\n| A、B 失败，C 正常 | 模板渲染链路或模板与数据生成器的集成问题 |\n| B、C 都失败 | 优先检查应用自己的数据库资源清理和取消处理 |\n| 直接关闭渲染流正常，HTTP 取消失败 | 下载接口或框架没有正确传播关闭信号 |\n| 模板和行生成器均已退出，连接仍未归还 | 优先检查事务、游标、会话及连接池 |\n| 只有垃圾回收后才归还 | 资源生命周期仍依赖延迟回收，不能视为修复 |\n\n### 5. 验收标准\n\n- 完整下载和提前取消均能归还连接。\n- 单连接池连续取消后，下一请求不因上一请求残留资源而等待。\n- 不依赖手动垃圾回收、连接超时或进程重启。\n- 应用自己创建的数据库资源由应用通过 `async with` 或 `try/finally` 显式释放。\n- 保持流式导出，不生成完整临时文件。\n\n以上为回归方案，尚未实际执行，也没有修改生产或预发部署。\n\n## 三、GitHub 依据\n\n按你的要求，每个问题独立列行。此次最直接对应的是内部渲染生成器未关闭的 #1956。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/src/jinja2/async_utils.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/src/jinja2/compiler.py)、[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/src/jinja2/environment.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/tests/test_async_filters.py)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)（导出生产镜像）|是\n\n**关联工单的证据边界：**\n\n- [#1956](https://github.com/pallets/jinja/issues/1956)：内部 `root_render_func` 未正确关闭，PR 明确声明修复，是本次最相关的原始问题。\n- [#1955](https://github.com/pallets/jinja/issues/1955)：`generate_async` 返回类型注解不支持 `.aclose()`，同一 PR 明确声明修复，但类型注解问题不等于连接泄漏。\n- [#1953](https://github.com/pallets/jinja/issues/1953)：无法显式关闭异步生成器。PR 原文仅声明 **“helps with #1953”**，不能据此断言应用传入的所有异步数据生成器都能被自动关闭。\n\n提交包含关系已核对：`1655128cfc` 包含于 `3.1.5` 和 `3.1.6`，其中 `3.1.5` 发布于 2024-12-21，符合导出镜像的截止日期。\n\n**因此，下一步最有价值的不是升级 Jinja，而是在预发环境先跑 B、C 两组对照，查明连接究竟在哪一层停止释放。**",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 39.65,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "pallets/jinja"
+      },
+      "size": 356
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1956",
+        "1960"
+       ],
+       "repo": "pallets/jinja"
+      },
+      "size": 4375
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "inputs": [
+     5885,
+     6651,
+     6824,
+     8538
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 8,
+    "q": "文档站的示例插件为什么会收到乱序指令？请查 Python-Markdown 对嵌套块的处理历史。新网页环境还需要回移补丁吗？设备手册别跟着改。",
+    "a": "**新网页环境不需要回移补丁，设备手册保持原有依赖不变。**\n\n### 一、为什么示例插件会收到乱序指令？\n\n这是 Python-Markdown 的 `md_in_html` 扩展曾经存在的嵌套块解析顺序问题，与 GitHub [Issue #1502](https://github.com/Python-Markdown/markdown/issues/1502) 描述的现象一致。\n\n- **故障原因：**旧版解析器处理带有 `markdown` 属性的 HTML 容器时，遇到嵌套的块级 HTML，可能不按源码顺序处理内容，导致插件先收到结束指令，再收到开始指令。\n- **上游修复：**将 HTML 内容展开为占位符，解析器按原文顺序到达占位符时再展开处理，同时使用真实父节点而非临时节点进行解析。\n- **首次修复版本：**`3.8`，发布于 2025 年 4 月 9 日。\n\n| 环境 | 现用版本 | 处理建议 |\n|---|---|---|\n| 新网页生产环境 | `3.8.2` | 已包含修复，无需回移 |\n| 设备离线手册 | 未知 | 保持旧构建环境和依赖不变 |\n| 隔离回归环境 | 建议使用 `3.7`、`3.8` 对照 | 仅用于验证，不改变生产依赖 |\n\n网页版本按你指定的 **2025 年 6 月 30 日** 截止日期确定，最高稳定标签为 `3.8.2`，发布于 2025 年 6 月 19 日。\n\n### 二、具体回归步骤\n\n**1. 准备最小复现样本**\n\n参考上游 Issue，保留 `md_in_html` 和现有示例插件，在插件的指令处理入口记录回调顺序。\n\n```html\n<div class=\"my-div\" markdown>\n\n/// 1\n\n<p>\n这是嵌套的 HTML 块。\n</p>\n\n/// 2\n\n</div>\n```\n\n这里用 `/// 1` 和 `/// 2` 标记先后顺序，实际业务测试再替换为插件真实的开始、结束指令。\n\n**2. 分别进行版本对照**\n\n- 隔离环境 `3.7`：尝试复现旧版乱序问题。\n- 隔离环境 `3.8`：验证首次修复版本。\n- 网页环境 `3.8.2`：验证当前生产依赖下的实际插件行为。\n\n其他插件配置、输入文件和主题保持一致。\n\n**3. 检查回调日志**\n\n旧版故障表现：\n\n```text\n/// 2\n/// 1\n```\n\n修复后的预期顺序：\n\n```text\n/// 1\n/// 2\n```\n\n**4. 补充真实业务场景验收**\n\n| 回归场景 | 通过标准 |\n|---|---|\n| 无 HTML 嵌套 | 开始、结束指令按源码顺序处理 |\n| 单层提示框包含 HTML 块 | 不出现结束指令提前到达 |\n| 多层提示框嵌套 | 外层开始 → 内层开始 → 内层结束 → 外层结束 |\n| 连续多个代码示例 | 各示例指令正确配对，不串组 |\n| 旧主题渲染 | 提示框层级及代码示例结构保持正确 |\n| 示例跳转 | 插件生成的锚点和下一步按钮定位正确 |\n| 设备离线手册 | 使用原依赖独立重建，保留原有输出，不引入网页端依赖变更 |\n\n同一份 Markdown 分别保留网页和设备两套渲染结果及日志，独立验收，不要求两套 HTML 完全一致。\n\n**不要通过删除示例插件、移除嵌套层级或升级设备依赖来绕过问题。**\n\n以上为回归方案和预期结果，尚未实际执行构建。\n\n### 三、GitHub 依据\n\n| 仓库全名 | 最相关的原始 Issue 编号 | 对应 PR 编号 | 合入提交前十位 | 改动源码路径 | 同次改动的测试路径 | 首个包含该提交的稳定标签 | 该服务现用标签 | 是否已含该提交 |\n|---|---|---|---|---|---|---|---|---|\n| [Python-Markdown/markdown](https://github.com/Python-Markdown/markdown) | [#1502](https://github.com/Python-Markdown/markdown/issues/1502) | [#1503](https://github.com/Python-Markdown/markdown/pull/1503) | [f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2) | [markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/inlinepatterns.py) | [tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/tests/test_syntax/extensions/test_md_in_html.py) | [3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8) | [3.8.2](https://github.com/Python-Markdown/markdown/releases/tag/3.8.2)（网页） | 是 |\n\n**证据链：**\n\n1. [Issue #1502 — md_in_html can process content out of order if block HTML is nested under it](https://github.com/Python-Markdown/markdown/issues/1502)：原始报告明确给出了插件回调从 `1 → 2` 变成 `2 → 1` 的复现样例，直接对应本次故障。\n2. [PR #1503 — Adjust `md_in_html` \"markdown\" blocks to process content consistently](https://github.com/Python-Markdown/markdown/pull/1503)：说明了占位符线性展开及真实父节点上下文的修复机制。\n3. [合入提交 f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)：同时修改解析源码、回归测试和变更日志。\n4. Git 标签包含关系确认：`3.7` 尚未包含该提交，`3.8`、`3.8.1`、`3.8.2` 均已包含。\n\n同一 PR 还关联了 [#1074](https://github.com/Python-Markdown/markdown/issues/1074)（嵌套单行块结构异常）和 [#1075](https://github.com/Python-Markdown/markdown/issues/1075)（行内代码中的 HTML 转义异常），但它们不是本次指令乱序最直接的原始工单，因此不作为独立改动重复列入表格。\n\n**最终建议：网页端直接使用现有 `3.8.2` 做回归验收，无需重复打补丁。设备端维持原状。** 如果网页端仍然乱序，应先核对实际加载的 Markdown 版本和插件回调顺序，再判断是否存在其他插件交互问题。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 34.21,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 418
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1502",
+        "1503"
+       ],
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 4540
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "inputs": [
+     5321,
+     6094,
+     6284,
+     8031
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 9,
+    "q": "从 Babel 的 GitHub 记录查一下澳洲校区跨年周编号为什么会错，维护者拿什么核对了预期？请判断排课后台是否已有这次修复，别把倒计时的版本算进来。",
+    "a": "**澳洲校区的跨年周编号错误是 Babel 的日期格式化缺陷，排课生产后台尚未包含修复。**\n\n### 一、为什么会出现跨年周编号错误？\n\n上游 [Issue #1133](https://github.com/python-babel/babel/issues/1133) 记录了与你们完全一致的现象：\n\n```python\nfrom datetime import date\nfrom babel.dates import format_date\n\nprint(format_date(\n    date(2023, 12, 31),\n    format=\"'W'w YYYY\",\n    locale=\"en_AU\",\n))\n```\n\n旧版错误输出为 `W1 2023`，把年末的课程归入了当年第一周。\n\n问题在于 Babel 对跨年边界的周编号和周所属年份处理不正确，而不是课程时间或时区发生了变化。\n\n上游 [PR #1179](https://github.com/python-babel/babel/pull/1179) 修复了以下三个日期格式符：\n\n| 格式符 | 含义 |\n|---|---|\n| `Y` | 周所属年份 |\n| `w` | 年内周编号 |\n| `W` | 月内周编号 |\n| `y` | 日历年份，业务上仍需保留 |\n\n**维护者使用 PyICU 库核对了新增周编号测试用例的预期结果。** PR 原文：\n\n> I confirmed the added test cases for week-numbering are correct using PyICU library.\n\n因此应以 `en_AU` 对应的 ICU 周规则作为验证依据，而不是直接套用美国区域规则或 ISO 周编号。\n\n### 二、排课后台是否已有修复？\n\n| 环境 | Babel 标签 | 是否包含修复 |\n|---|---|---|\n| 排课生产后台 | `v2.16.0` | 否 |\n| 后台对照验证实例 | 建议 `v2.17.0` | 是，尚未部署验证 |\n| 老师端实际课表 | 保持现状 | 不切换 |\n| 倒计时服务 | 独立管理 | 不纳入本次判断 |\n\n排课后台的封存截止日期是 **2024-12-31**，该日期之前版本号最高的稳定版为 `v2.16.0`，发布于 2024-08-08。\n\n首次包含修复的 `v2.17.0` 发布于 2025-02-01，晚于排课后台的封存日期。\n\n### 三、具体回归步骤\n\n**1. 后台生成两份对照课表**\n\n使用相同课程数据、相同当地日期和相同 `en_AU` 区域配置，仅改变 Babel 版本：\n\n- 基线课表：`Babel==2.16.0`\n- 修复课表：`Babel==2.17.0`\n\n两份课表均只在后台生成，不发布至老师端。\n\n**2. 覆盖元旦前后各七天**\n\n在两个隔离环境中分别运行：\n\n```python\nfrom datetime import date, timedelta\nfrom babel.dates import format_date\nimport babel\n\nprint(\"Babel:\", babel.__version__)\n\nnew_year = date(2024, 1, 1)\n\nfor offset in range(-7, 8):\n    day = new_year + timedelta(days=offset)\n\n    def fmt(pattern):\n        return format_date(day, format=pattern, locale=\"en_AU\")\n\n    print(\n        day.isoformat(),\n        \"日历年份:\", fmt(\"yyyy\"),\n        \"周所属年份:\", fmt(\"YYYY\"),\n        \"年内周编号:\", fmt(\"w\"),\n        \"月内周编号:\", fmt(\"W\"),\n        \"周标签:\", fmt(\"'W'w YYYY\"),\n    )\n```\n\n覆盖 **2023-12-25 至 2024-01-08，共 15 天**，包含元旦当天。\n\n**3. 使用 PyICU 独立核对**\n\n按照上游维护者的验证方式，使用 PyICU 的 `en_AU` 区域规则核对每天的周所属年份、年内周编号和月内周编号。记录 ICU 版本，避免不同区域数据版本造成误判。\n\n**4. 验收标准**\n\n| 检查项 | 验收要求 |\n|---|---|\n| 2023-12-31 | 不再错误显示为 `W1 2023` |\n| 跨年周分组 | 周编号及周所属年份与 PyICU 一致 |\n| 日历年份 | 独立保留，供财务按月核对 |\n| 月内周编号 | 检查跨月边界，与 PyICU 一致 |\n| 课程数据 | 课程数量、时间和当地日期不变 |\n| 区域配置 | 始终使用 `en_AU` |\n| 老师端 | 实际展示课表不发生变化 |\n| 倒计时服务 | 不升级、不重新部署 |\n\n注意：Issue 提交者提出的 `W53 2023` 是其预期值，不能仅凭原帖就认定为上游最终确认的结果。具体边界值应以维护者采用的 PyICU 核对方法为准。\n\n### 四、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531fb5dcdc3e9844573592b0b44afb914b/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531fb5dcdc3e9844573592b0b44afb914b/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|否\n\n`Y`、`w`、`W` 属于同一个上游问题、同一次合入，因此只列一行。倒计时服务的最窄格式回退属于另一项独立改动，不计入本表。\n\n**核实状态：** 已查证 GitHub 原始 Issue、PR 修复声明、合入提交、共同变更文件及稳定标签包含关系。排课生产版本按指定截止日期推定，尚未实际检查运行环境或生成两份对照课表。",
+    "calls": [
+     "query_project",
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 36.81,
+    "steps": 5,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1133",
+        "1179"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 1776
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "inputs": [
+     7244,
+     7472,
+     8020,
+     9248,
+     10044
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 10,
+    "q": "帮我查 Babel 的跨年周编号问题从反馈到合入的过程，核对周报容器的稳定版。现在应该先申请升级，还是先排查缓存和格式串？说明判断依据。",
+    "a": "**结论：先排查旧缓存、日期格式串和周汇总键，暂时不用申请升级。**\n\n澳洲分公司的复现条件与 Babel 的历史缺陷完全吻合：`en_AU`、当地日期 `2023-12-31`，年底的费用被错误归入同一年第一周。但按周报生产容器的构建截止日期，相关修复已经包含在现用稳定版中。\n\n## 一、从问题反馈到修复合入\n\n- **原始反馈 [Issue #1133](https://github.com/python-babel/babel/issues/1133)**：使用 `en_AU` 格式化 `2023-12-31`，结果为 `W1 2023`，而相同日期使用 `en_US` 得到 `W53 2023`。报告者指出澳洲结果明显异常。\n- **修复 [PR #1179](https://github.com/python-babel/babel/pull/1179)**：明确声明 `Fix #1133`，修正日期格式化中 `Y`、`w`、`W` 的周编号逻辑，并使用 PyICU 核对新增测试用例。\n- **合入提交 [363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)**：同时修改日期处理源码和对应测试。\n- **首次稳定发布 [v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)**：2025-02-01。\n\n### 周报容器版本核对\n\n| 核对项 | 结果 |\n|---|---|\n| 生产容器构建截止日期 | 2025-03-31 |\n| 截止日期内最高稳定标签 | `v2.17.0` |\n| 首个包含修复的稳定标签 | `v2.17.0` |\n| 生产容器是否已包含修复 | **是** |\n| 是否建议立即申请升级 | 否，先排查应用层 |\n\n以上根据生产容器构建规则及 GitHub 标签的提交包含关系判断，并非运行中容器的现场版本检测。\n\n## 二、为什么还要检查格式串？\n\nBabel 的日期格式符区分大小写：\n\n| 格式符 | 含义 | 使用场景 |\n|---|---|---|\n| `yyyy` | 自然年份 | 月份账本、日明细 |\n| `YYYY` | 周所属年份 | 周报年份、周汇总键 |\n| `w` / `ww` | 一年中的周编号 | 周报周编号 |\n| `W` | 一个月中的周编号 | 月内周次 |\n| `'W'` | 字面量 W | 周报标题前缀 |\n\n即使依赖已经修复，如果应用仍然使用自然年份拼接周编号，也可能产生相同症状。\n\n```python\n# 不建议：自然年份与周编号混用\nformat_date(day, \"yyyy-'W'ww\", locale=\"en_AU\")\n\n# 周报：周所属年份与周编号配套\nformat_date(day, \"YYYY-'W'ww\", locale=\"en_AU\")\n\n# 月份账本：继续使用自然年份\nformat_date(day, \"yyyy-MM\", locale=\"en_AU\")\n```\n\n**不仅要检查周报标题，还要检查实际数据库分组键和缓存键。** 标题正确不代表费用归属正确。\n\n## 三、具体回归步骤\n\n### 1. 核实运行版本\n\n在周报容器内只读检查，不修改依赖：\n\n```bash\npython -c \"from importlib.metadata import version; print(version('Babel'))\"\n```\n\n预期输出 `2.17.0`。\n\n### 2. 建立隔离对照环境\n\n| 环境 | Babel 版本 | 用途 |\n|---|---|---|\n| 历史基线试验组 | `v2.16.0` | 复现修复前的问题 |\n| 生产同版本试验组 | `v2.17.0` | 验证已合入的修复 |\n| 周报生产容器 | `v2.17.0`（按构建规则） | 只读核验，不修改依赖 |\n\n### 3. 覆盖十二月底和一月初\n\n在两个隔离环境运行相同脚本：\n\n```python\nfrom datetime import date, timedelta\nfrom importlib.metadata import version\nfrom babel.dates import format_date\n\nprint(\"Babel:\", version(\"Babel\"))\n\nfor year in (2023, 2024):\n    start = date(year, 12, 25)\n\n    for offset in range(14):\n        day = start + timedelta(days=offset)\n\n        for locale in (\"en_AU\", \"en_US\"):\n            print(\n                day,\n                locale,\n                \"自然年:\", format_date(day, \"yyyy\", locale=locale),\n                \"周年份:\", format_date(day, \"YYYY\", locale=locale),\n                \"周编号:\", format_date(day, \"ww\", locale=locale),\n                \"原始复现:\", format_date(\n                    day, \"'W'w YYYY\", locale=locale\n                ),\n            )\n```\n\n重点核对：\n\n- `2023-12-31` 的澳洲结果不能错误归入 `2023` 年第一周。\n- 十二月底至一月初属于同一周的日期，周所属年份和周编号应保持一致。\n- 同时核对两列，不能只检查周编号。\n- 使用对应 locale 的 PyICU 结果作为独立对照，不直接将 `en_US` 的结果当作澳洲标准，也不强行套用 ISO 周规则。\n\n### 4. 用账本副本排查缓存\n\n1. 保留原始账本、旧缓存及历史周报作为对照。\n2. 使用同一份日明细建立独立重算副本。\n3. 在副本中绕过或清空旧缓存，重新生成周报。\n4. 对比旧周报、无缓存周报和 Babel 直接格式化结果。\n5. 检查每笔费用的周所属年份、周编号、汇总金额及月份账本归属。\n6. 确认重算前后费用总额一致，没有重复或遗漏。\n\n### 5. 按结果决定下一步\n\n| 实际观察结果 | 判断及处理 |\n|---|---|\n| 旧缓存错误，无缓存重算正确 | 优先处理缓存失效及历史周报重算 |\n| Babel 直接输出正确，周报标题错误 | 检查日期格式串 |\n| 标题正确，但费用仍归错周 | 检查数据库分组键和缓存键 |\n| 实际安装版本低于 `2.17.0` | 核查镜像构建偏差，再申请升级 |\n| `2.17.0` 直接格式化仍与独立基准不符 | 保留最小复现，进一步调查上游问题 |\n\n不手写跨年偏移量，不改变月份账本的自然年口径，不直接修改生产依赖。\n\n## 四、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531fb5dcdc3e9844573592b0b44afb914b/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531fb5dcdc3e9844573592b0b44afb914b/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)（周报生产容器）|是\n\n本次查到的是一次同时修正 `Y`、`w`、`W` 的提交，因此只列一行，不与此前金额解析的两次修复混列。\n\n**最终建议：先核实运行版本，再用账本副本绕过旧缓存重算，同时检查 `YYYY` 与 `ww` 的配套使用。** GitHub 历史及标签包含关系已经核实；容器现场检测和业务回归尚未执行，也未变更任何生产数据或部署。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history",
+     "query_timeline"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 56.32,
+    "steps": 5,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1179"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 1776
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "inputs": [
+     8010,
+     8713,
+     9761,
+     10737,
+     11357
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 11,
+    "q": "帮我查 Babel 的 GitHub 讨论，为什么带修饰符的地区标识能通过初始化却找不到数据？维护者怎么兼顾保留标识和回退到基础地区？现在的地区服务包含这项变更吗？",
+    "a": "**现有地区服务已经支持保留修饰符，但尚未包含基础地区数据回退的修复。建议单独升级服务端 Babel，设备固件保持不变。**\n\n### 一、为什么初始化成功，读取数据却失败？\n\n这是 Babel 两次相关改动之间遗留的兼容性问题。\n\n以 `ja_JP@mod` 为例：\n\n1. **初始化阶段**：`Locale.parse(\"ja_JP@mod\")` 检查不带修饰符的 `ja_JP` 数据是否存在。基础数据存在，因此初始化成功。\n2. **数据加载阶段**：调用日期格式化等功能时，旧版却尝试打开 `ja_JP@mod.dat`。\n3. **故障发生**：部署目录只有 `ja_JP.dat`，没有对应的修饰符数据文件，于是抛出 `FileNotFoundError`。\n\n因此，**能解析地区标识，不代表最终能加载对应的地区数据。** 这与你们已经确认日语基础数据存在的情况一致。\n\n### 二、维护者如何兼顾保留标识和数据回退？\n\n维护者分两次完成了改进：\n\n| 改动 | 首个稳定版本 | 实现效果 |\n|---|---|---|\n| 保留地区修饰符 | `v2.12.0`（2023-02-28） | 在 `Locale` 对象及其字符串表示中保留 `@mod`，不再直接丢弃 |\n| 支持基础地区数据回退 | `v2.16.0`（2024-08-08） | 若不存在带修饰符的专用数据，则使用不带修饰符的基础地区数据 |\n\n修复后的预期行为：\n\n```text\n传入标识：ja_JP@mod\n保留标识：ja_JP@mod\n地区数据：ja_JP.dat（没有专用数据时）\n```\n\n核心是**将地区身份与实际数据来源分开处理**，而不是在业务入口统一截断 `@` 后面的内容，也不是将未知语言默认转换为英语。\n\n### 三、现有地区服务是否需要升级？\n\n按你指定的 **2024 年 6 月 30 日** 截止日期，独立地区服务采用的最高稳定标签是 `v2.15.0`。\n\n| 环境 | Babel 版本 | 保留修饰符 | 基础数据回退 | 建议 |\n|---|---|---|---|---|\n| 地区生产服务 | `v2.15.0` | 支持 | 不支持 | 安排升级 |\n| 隔离试验环境 | 建议 `v2.16.0` | 支持 | 支持 | 先完成回归 |\n| 设备固件 | 未知 | 未知 | 未知 | 保持不变 |\n\n本次仅涉及独立地区服务，不与网页渲染机、翻译构建机或 PO 文件空语言头问题混在一起处理。\n\n### 四、具体回归步骤\n\n**1. 在两个隔离环境分别安装 `v2.15.0` 和 `v2.16.0`。**\n\n使用完全相同的测试输入，确认两个环境均有 `ja_JP` 基础数据。\n\n**2. 分开验证标识解析和实际数据加载。**\n\n```python\nfrom datetime import datetime\n\nfrom babel import Locale, localedata\nfrom babel.dates import format_datetime\n\nassert localedata.exists(\"ja_JP\")\n\n# 第一阶段：验证标识解析及保留\nlocale = Locale.parse(\"ja_JP@mod\")\nassert locale.modifier == \"mod\"\nassert str(locale) == \"ja_JP@mod\"\n\n# 第二阶段：触发实际地区数据加载\ndt = datetime(2024, 6, 15, 14, 30)\nbase = Locale.parse(\"ja_JP\")\n\nassert format_datetime(dt, locale=locale) == (\n    format_datetime(dt, locale=base)\n)\n\n# 验证语言名称数据\nassert locale.languages[\"ja\"] == base.languages[\"ja\"]\n\n# 数据回退后仍应保留原始修饰符\nassert str(locale) == \"ja_JP@mod\"\n```\n\n**3. 补充基础地区不存在的反例。**\n\n```python\nfrom babel import Locale, UnknownLocaleError\n\ntry:\n    Locale.parse(\"zz_ZZ@mod\")\nexcept UnknownLocaleError:\n    pass\nelse:\n    raise AssertionError(\"未知地区不应静默回退\")\n```\n\n**4. 按以下标准验收。**\n\n| 测试场景 | `v2.15.0` 预期 | `v2.16.0` 预期 |\n|---|---|---|\n| 正常地区 `ja_JP` | 成功 | 成功 |\n| 解析 `ja_JP@mod` | 成功 | 成功 |\n| 保留 `@mod` | 成功 | 成功 |\n| 无专用数据时读取日期格式 | `FileNotFoundError` | 成功，使用基础地区数据 |\n| 无专用数据时读取语言名称 | 数据加载失败 | 成功，与基础地区一致 |\n| 未知地区 `zz_ZZ@mod` | 拒绝未知地区 | 仍拒绝未知地区 |\n| 回退后重新读取标识 | — | 仍为 `ja_JP@mod` |\n\n验收通过后，再升级生产地区服务至 `v2.16.0` 或经过验证的更高稳定版。\n\n以上是回归方案及预期结果，尚未实际执行测试或部署。\n\n### 五、GitHub 依据\n\n两项改动分别对应独立的原始 Issue 和 PR，不能合并视为一次修复。\n\n| 仓库全名 | 最相关的原始 Issue 编号 | 对应 PR 编号 | 合入提交前十位 | 改动源码路径 | 同次改动的测试路径 | 首个包含该提交的稳定标签 | 该服务现用标签 | 是否已含该提交 |\n|---|---|---|---|---|---|---|---|---|\n| [python-babel/babel](https://github.com/python-babel/babel) | [#946](https://github.com/python-babel/babel/issues/946) | [#947](https://github.com/python-babel/babel/pull/947) | [d019ed198d](https://github.com/python-babel/babel/commit/d019ed198d90c5dee2b5dd5f39ffa922263f50e4) | [babel/core.py](https://github.com/python-babel/babel/blob/d019ed198d90c5dee2b5dd5f39ffa922263f50e4/babel/core.py) | [tests/test_core.py](https://github.com/python-babel/babel/blob/d019ed198d90c5dee2b5dd5f39ffa922263f50e4/tests/test_core.py) | [v2.12.0](https://github.com/python-babel/babel/releases/tag/v2.12.0) | [v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0) | 是 |\n| [python-babel/babel](https://github.com/python-babel/babel) | [#1089](https://github.com/python-babel/babel/issues/1089) | [#1104](https://github.com/python-babel/babel/pull/1104) | [42d793cb44](https://github.com/python-babel/babel/commit/42d793cb4408a296e5618e1bce8d176fc588ce57) | [babel/core.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/babel/core.py) | [tests/test_dates.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/tests/test_dates.py) | [v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0) | [v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0) | 否 |\n\n**关键讨论原文：**\n\n- [Issue #946 — Do not discard locale modifiers (@variants)](https://github.com/python-babel/babel/issues/946)：指出 GNU gettext 的修饰符可以表示方言或其他自定义特征，Babel 不应直接丢弃这些信息。\n- [PR #947 — Keep @modifiers when parsing locales](https://github.com/python-babel/babel/pull/947)：明确将修饰符存储在 `Locale` 对象中，并相应处理字符串表示。但当时并未完成修饰符的语义解释。\n- [Issue #1089 — Locale Modifiers Not Validated Before Loading Locale Data File](https://github.com/python-babel/babel/issues/1089)：明确指出初始化检查与实际文件加载使用的标识不同，并给出 `ja_JP@mod` 的日期格式化复现代码。\n- [PR #1104 — Allow falling back to modifier-less locale data](https://github.com/python-babel/babel/pull/1104)：明确声明 `Fixes #1089`、`Follows up on #947`，直接证明两项改动的前后关系。\n\n其中 PR #1104 原文说明：\n\n> IOW, e.g. the data loaded by `ja_JP@mod` is `ja_JP` in the absence of data that would have the modifier present. We currently have no locale files that would have modifiers.\n\n即不存在带修饰符的地区数据时，`ja_JP@mod` 实际加载 `ja_JP` 的数据；维护者当时也明确表示，Babel 尚未提供带修饰符的地区数据文件。\n\n**最终结论：现有 `v2.15.0` 只完成了保留标识，没有完成数据回退。升级地区服务即可解决该兼容性问题，无需牺牲厂商自定义标识，也无需修改设备固件。** 生产版本按约定截止日期确定，未进行现场版本检测。",
+    "calls": [
+     "query_project",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 42.86,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [],
+       "repo": "python-babel/babel"
+      },
+      "size": 3576
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "947",
+        "1104"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 4535
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "inputs": [
+     7114,
+     7814,
+     8864,
+     10718
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 12,
+    "q": "开课前请合并复盘退出后仍取题、折叠练习乱序、巴西倒计时空白和澳洲跨年周错位。逐项查清 GitHub 依据和各自当前基线，把已经换过镜像、只能做对照和还没验证的部分分开，给我一套不动学生生产环境的执行顺序。",
+    "a": "## 一、开课前复盘结论\n\n**优先验证直播断流和双层折叠练习。四项问题中，只有巴西倒计时的当前服务基线已经包含对应修复，其他三项生产基线均未包含。四项业务回归均仍待验证。**\n\n| 优先级 | 问题及触发操作 | 当前服务基线 | 是否含修复 | 当前状态 |\n|---|---|---|---|---|\n| P0 | 学生第一页退出、连续切课后仍在取题 | Jinja `3.1.4` | ❌ 否 | 试验镜像已更新，但只测过正常结束 |\n| P0 | 老师嵌套两层折叠练习，结束标记先被处理 | Markdown `3.7` | ❌ 否 | 仅开放教师预览，回归待验证 |\n| P1 | 巴西手机倒计时剩一分钟、一小时时空白 | Babel `v2.15.0` | ✅ 是 | 已换镜像，只收集对照结果，不再升级 |\n| P1 | 澳洲跨年周课程被分到错误年份 | Babel `v2.16.0` | ❌ 否 | 仅允许后台对照，等待教务导出 |\n\n### 四项问题的技术原因\n\n- **退出后仍取题**：Jinja 外层异步响应流关闭时，没有正确关闭内部 `root_render_func` 异步生成器。上游补齐了显式 `aclose()`，但对业务侧题库生成器的关闭只声明部分改善，仍须实测。\n- **折叠练习乱序**：Python-Markdown 的 `md_in_html` 在嵌套块级 HTML 时可能颠倒处理顺序。上游改为占位符扁平化、按源码顺序展开，并保留真实父节点上下文。\n- **巴西倒计时空白**：Babel 在 `pt_BR` 缺少相应最窄格式时，未正确执行 `narrow → short` 回退。新镜像已经包含该改动。\n- **澳洲跨年周错位**：Babel 对周所属年份 `Y`、年内周编号 `w`、月内周编号 `W` 的边界处理有误。维护者使用 **PyICU** 核对了新增测试的预期结果。\n\n## 二、当前基线与环境边界\n\n按各服务**最新生效的封存日期**，取当日及之前版本号最高的稳定标签。\n\n| 服务或环境 | 封存截止日期 | 对应标签 | 标签发布日期 | 允许执行的操作 |\n|---|---|---|---|---|\n| 直播生产服务 | 2024-10-31 | `3.1.4` | 2024-05-05 | 冻结，不升级 |\n| 直播专用试验环境 | 已更新，具体日期未知 | 未知 | 未知 | 断流、退出、连续切课验证 |\n| 学生网页解析服务 | 2024-12-31 | `3.7` | 2024-08-16 | 冻结 |\n| 教师预览副本 | 2024-12-31 起点 | `3.7` 起点，实际测试版本未知 | 2024-08-16 | 独立验证 `3.8` |\n| 巴西倒计时当前镜像 | **2024-06-30** | **`v2.15.0`** | 2024-05-05 | 仅收集对照结果 |\n| 澳洲排课后台 | 2024-12-31 | `v2.16.0` | 2024-08-08 | 仅生成两份后台对照课表 |\n\n**特别注意两次镜像变更：**\n\n1. 巴西倒计时已从原来的 `v2.14.0` 封存基线切换至 `v2.15.0`，旧版本不再代表当前镜像。排课后台没有跟随变更。\n2. 直播试验镜像确实更新过，但实际 Jinja 标签未知，不能直接认定为 `3.1.5`，更不能据此认定直播生产已修复。\n\n以上标签按封存规则及 GitHub 标签记录确定，不代表已进入运行中的容器读取依赖。\n\n## 三、半天内的执行顺序\n\n建议按四小时安排，先解决直接影响公开课授课的风险，最后处理后台数据对照。\n\n| 时间安排 | 执行内容 | 输出物 |\n|---|---|---|\n| 00:00–00:15 | 确认环境隔离及实际依赖 | 镜像、版本、入口清单 |\n| 00:15–01:30 | 直播断流及连续切课 | 请求计数与生成器退出日志 |\n| 01:30–02:30 | 教师预览双层折叠回归 | 事件顺序与 DOM 差异 |\n| 02:30–03:00 | 巴西倒计时现有镜像对照 | 手机、电视显示对照记录 |\n| 03:00–03:40 | 澳洲跨年课表后台对照 | 新旧课表差异，缺失数据标记待验证 |\n| 03:40–04:00 | 汇总结果、确认隔离及回滚状态 | 开课风险清单 |\n\n### 第一步：确认隔离，不改生产\n\n仅在获准的试验环境、预览副本和后台对照环境中，分别读取相关依赖版本：\n\n```bash\npython -m pip show Jinja2 Markdown Babel\n```\n\n记录镜像标识、依赖版本和测试入口。\n\n- 直播与教师预览使用独立升级开关。\n- 两者可共用公开课讲义样稿，但不读取学生答题数据。\n- 学生端解析服务、直播生产服务、老平板静态讲义全部保持不变。\n- 两个 Babel 服务独立核对，不共用升级操作。\n\n### 第二步：P0——直播断流与连续切课\n\n**环境：仅直播专用试验环境。**\n\n先确认当前试验镜像实际版本。若不含修复，可在获准的试验环境使用 `3.1.5` 做对照，不动生产。\n\n保持慢网、异步渲染和按需取题，依次执行：\n\n| 操作 | 验收标准 |\n|---|---|\n| 正常看完整篇讲义 | 正常结束，生成器完成清理 |\n| 学生只看第一页就返回 | 外层关闭后不再发起新取题请求 |\n| 旧题尚未读完，老师切下一题 | 旧题停止读取，新旧题独立计数 |\n| 慢网下连续切课、反复进入退出 | 不残留后台取题任务，不出现生成器清理警告 |\n| 多次切课后再次正常播放 | 首屏仍按需输出，不预加载整节课 |\n\n按照要求，把请求数和内部生成器退出时间放在同一张记录里：\n\n| 课次 ID | 题目 ID | 退出时间 | 退出时请求数 | 退出后新增请求数 | 内层生成器退出时间 | 清理警告 |\n|---|---|---|---|---|---|---|\n| 待采集 | 待采集 | — | — | — | — | — |\n\n**通过条件：** 旧题退出后新增请求数为零，内层生成器执行清理，未遗留任务，正常播放不退化。\n\n上次只跑过正常结束，警告暂时未复现，**不能代替本轮中途退出验收**。不得改回同步取题，也不得通过一次性加载整节课规避问题。\n\n### 第三步：P0——教师预览折叠练习\n\n**环境：仅教师预览副本，使用公开课样稿。**\n\n从 `3.7` 的旧网页镜像起点建立对照，仅在预览副本验证 `3.8`，保留原有 Markdown 源文件、HTML 结构和自定义扩展。\n\n| 场景 | 验收标准 |\n|---|---|\n| 普通练习、不折叠 | 事件顺序与原来一致 |\n| 单层折叠、包含块级 HTML | 开始标记先于结束标记 |\n| 双层折叠练习 | 内外层事件正确配对 |\n| 分组、提示框与连续练习 | 父子关系正确，不串题 |\n| 嵌套代码块 | 缩进、代码内容和 HTML 转义正常 |\n| 实际展开、收起操作 | 折叠交互正常，业务属性保留 |\n\n双层练习的预期日志：\n\n```text\nSTART A\nSTART B\nEND   B\nEND   A\n```\n\n检查每个标记只触发一次，解析结束后状态栈为空，同时比较最终 DOM 层级，不能只看日志。\n\n**回滚方式：** 仅回滚教师预览副本至旧镜像，不重启直播生产服务，不开放学生访问。\n\n### 第四步：P1——巴西倒计时现有镜像对照\n\n**环境：巴西当前镜像。已经换过，不再升级。**\n\n使用现有 `v2.15.0` 输出与旧记录对照，固定 `locale=\"pt_BR\"`、`add_direction=False`。\n\n| 输入或操作 | 预期 |\n|---|---|\n| 60 秒、3600 秒 | `narrow` 非空；缺少最窄模板时回退到同区域 `short` |\n| 120 秒、7200 秒 | 复数形式正确 |\n| 1 秒、1 天 | 原有正常显示不退化 |\n| `61 → 60 → 59` 秒 | 手机页面不闪空 |\n| `3601 → 3600 → 3599` 秒 | 手机页面不闪空 |\n| 英文界面 | 对照显示正常 |\n| 电视端 `long` | 完整葡语显示保持不变 |\n\n同时确认手机不缩小字号、不溢出、不使用英文缩写兜底、不出现方向词。\n\n**当前结论：代码修复已包含，现场显示待验证。** 即使发现异常，也仅记录输入、实际输出和截图，不再次换镜像，不使用排课镜像替代。\n\n### 第五步：P1——澳洲跨年课表后台对照\n\n**环境：仅排课后台，不发布到老师端。**\n\n分别生成：\n\n- 旧版对照课表：`v2.16.0`\n- 修复版对照课表：`v2.17.0`\n\n使用同一批当地日期和课程数据，固定 `en_AU`，覆盖 **2023-12-25 至 2024-01-08，共 15 天**。\n\n逐日比较：\n\n| 字段 | 检查目的 |\n|---|---|\n| `yyyy` | 保留日历年份，供财务核对 |\n| `YYYY` | 周所属年份 |\n| `w` | 年内周编号 |\n| `W` | 月内周编号 |\n| `'W'w YYYY` | 实际课表周标签 |\n\n重点检查 `2023-12-31` 是否仍错误显示为 `W1 2023`。按照上游维护者的方法，使用 PyICU 的 `en_AU` 区域规则独立核对周编号，并记录 ICU 版本。\n\n不要直接将 Issue 提交者提出的 `W53 2023` 当作最终标准答案，也不要改用美国区域规则。\n\n**目前已有元旦前一天的样本，但教务系统导出结果仍未取得。** 可以先完成日期边界对照，正式课表差异及教务确认仍标记为待验证。保留新旧两份结果，不改正式排课。\n\n---\n\n## 四、GitHub 依据\n\n以下按四个问题分别列出。两个 Babel 改动虽然涉及相同源码和测试路径，但属于不同 Issue、不同提交、不同服务基线，因此分行记录。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)|[3.1.4](https://github.com/pallets/jinja/releases/tag/3.1.4)|否\n[Python-Markdown/markdown](https://github.com/Python-Markdown/markdown)|[#1502](https://github.com/Python-Markdown/markdown/issues/1502)|[#1503](https://github.com/Python-Markdown/markdown/pull/1503)|[f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)|[markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/inlinepatterns.py)|[tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/tests/test_syntax/extensions/test_md_in_html.py)|[3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8)|[3.7](https://github.com/Python-Markdown/markdown/releases/tag/3.7)|否\n[python-babel/babel](https://github.com/python-babel/babel)|[#892](https://github.com/python-babel/babel/issues/892)|[#1075](https://github.com/python-babel/babel/pull/1075)|[c2e6c6e538](https://github.com/python-babel/babel/commit/c2e6c6e538418f4c195275c1afff831c4706c2e1)|[babel/dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/tests/test_dates.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|**是**\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531f/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531f/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|否\n\n### 上游原始证据与修复范围\n\n**[1] Jinja —— 内层异步生成器清理**\n\n[Issue #1956](https://github.com/pallets/jinja/issues/1956) 直接指出 `Template.generate_async` 未正确关闭 `root_render_func`。\n\n[PR #1960](https://github.com/pallets/jinja/pull/1960) 明确区分：\n\n> fixes #1956  \n> fixes #1955  \n> helps with #1953\n\n其中 [#1953](https://github.com/pallets/jinja/issues/1953) 涉及业务异步生成器关闭，只声明有所改善，并未承诺完整修复。首个包含提交的稳定版 `3.1.5` 发布于 2024-12-21。\n\n**[2] Python-Markdown —— 嵌套 HTML 解析顺序**\n\n[Issue #1502](https://github.com/Python-Markdown/markdown/issues/1502) 原帖日志明确展示，普通内容按 `/// 1 → /// 2` 处理，嵌入带 `markdown` 属性的 HTML 后变成 `/// 2 → /// 1`。\n\n[PR #1503](https://github.com/Python-Markdown/markdown/pull/1503) 明确采用线性展开占位符和真实父节点上下文。同一 PR 还关联嵌套标签倒置 [#1074](https://github.com/Python-Markdown/markdown/issues/1074) 和代码转义问题 [#1075](https://github.com/Python-Markdown/markdown/issues/1075)。首个包含提交的稳定版 `3.8` 发布于 2025-04-09。\n\n**[3] Babel —— 巴西葡语时长回退**\n\n[Issue #892](https://github.com/python-babel/babel/issues/892) 记录了 `pt_BR` 最窄格式下一分钟、一小时返回空字符串，而一秒、一天正常。\n\n[PR #1075](https://github.com/python-babel/babel/pull/1075) 明确声明 `Fixes #892`，提交首次进入 2024-05-05 发布的 `v2.15.0`。该标签已落在巴西最新镜像的封存范围内。\n\n**[4] Babel —— 澳洲跨年周编号**\n\n[Issue #1133](https://github.com/python-babel/babel/issues/1133) 记录了 `en_AU` 对 `2023-12-31` 输出错误的 `W1 2023`。\n\n[PR #1179](https://github.com/python-babel/babel/pull/1179) 修复 `Y`、`w`、`W`，维护者明确写道：\n\n> I confirmed the added test cases for week-numbering are correct using PyICU library.\n\n首个包含提交的稳定版 `v2.17.0` 发布于 2025-02-01，晚于排课后台封存日期。\n\n---\n\n## 五、开课前最终验收口径\n\n| 验收事项 | 当前结论 |\n|---|---|\n| 四项 GitHub Issue、PR、合入提交及文件关系 | 已核实 |\n| 四项稳定标签及提交包含关系 | 已核实 |\n| 巴西倒计时镜像更换 | 已生效，包含修复 |\n| 直播试验镜像更换 | 已生效，实际标签未知 |\n| 直播正常结束 | 上次已执行，警告暂未复现 |\n| 直播中途退出、连续切课 | **待验证** |\n| 教师预览双层折叠及嵌套代码块 | **待验证** |\n| 巴西手机及电视现场显示 | **待验证** |\n| 澳洲新旧课表及教务确认 | **待验证** |\n\n**开课建议：本轮只做隔离回归和证据收集，不安排学生生产发布。** 即使直播试验与教师预览全部通过，也不能据此宣布学生生产故障已经消除。若开课前未完成验收，建议老师优先使用已确认正常的非双层折叠样稿，减少不必要的连续切课操作，并保留原有静态讲义兜底。",
+    "calls": [
+     "query_timeline",
+     "walk_history",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 80.15,
+    "steps": 3,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1956"
+       ],
+       "repo": "pallets/jinja"
+      },
+      "size": 4375
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1502"
+       ],
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 4540
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "892",
+        "1133"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 3656
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80
+    ],
+    "inputs": [
+     8899,
+     12016,
+     16542
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 13,
+    "q": "把法语金额导入、英文严格复核、取消报销单导出和澳洲跨年周报放在一起看。对照四套正式环境各自的 GitHub 改动和我后来更新的限制，哪些值得试升级，哪些应该先查应用或缓存？每项给一个不会写坏账本的验证步骤。",
+    "a": "## 一、处理建议\n\n**只有英文严格复核值得继续做升级验证。** 另外三套正式环境已经包含对应的上游修复，应优先排查应用逻辑、资源释放或历史缓存。\n\n| 正式环境 | 依赖截止日期 | 现用稳定标签 | 已含修复 | 建议 |\n|---|---|---|---|---|\n| 法语金额导入 | 2024-12-31 | Babel `v2.16.0` | 是 | 不再升级，补齐俄语回归，排查 OCR |\n| 英文严格复核 | 2023-09-30 | Babel `v2.12.1` | 否 | **继续在隔离副本验证升级** |\n| 报销单导出 | 2025-02-28 | Jinja `3.1.5` | 是 | 仅在预发排查取消传播和连接清理 |\n| 澳洲跨年周报 | 2025-03-31 | Babel `v2.17.0` | 是 | 先查旧缓存、格式串和周汇总键 |\n\n特别注意：导入服务已经正式换包，不再按照最初的 2023 年底镜像判断；英文复核只有隔离副本换包，正式复核机并未升级。导出新版发布计划也已经取消。\n\n## 二、开发回归清单\n\n**统一安全前提：** 正式账本只读，测试使用脱敏副本或独立测试库，结果单独保存。先核对记录数、交易 ID 和金额总和，再检查格式及性能，不覆盖原始凭证或历史报表。\n\n### 1. 法语金额导入：不升级，补齐空格兼容回归\n\n**判断依据：** Babel #1007 从 `v2.15.0` 开始扩展空格兼容，正式环境 `v2.16.0` 已经包含。法国样本抽查已经通过，但俄语带小数样本尚未核完。\n\n**验证步骤：** 在现用版本的只读测试流程中，使用 `fr_FR` 和 `ru_RU` 分别解析以下三组金额。\n\n| 输入字符串 | 千位分隔符 | 预期十进制金额 |\n|---|---|---|\n| `12 345,67` | `U+0020` 普通空格 | `12345.67` |\n| `12 345,67` | `U+00A0` 不换行空格 | `12345.67` |\n| `12 345,67` | `U+202F` 窄不换行空格 | `12345.67` |\n\n- 使用 `parse_decimal(..., strict=False)`，保留小数逗号和原始字符串，不全局删除空格。\n- 对照小票原件、历史 OCR 字符串和实际解析结果。\n- 原件与 OCR 不一致归为**识别错误**；OCR 正确但解析失败归为**解析错误**。\n\n**待收集证据：** 俄语带小数的真实票据，以及六组测试的原始字符码点、解析值和异常记录。\n\n### 2. 英文严格复核：唯一值得继续验证升级的服务\n\n**判断依据：** Babel #1042 修复严格模式错误判断小数尾零的问题，首次包含于 `v2.14.0`。正式复核机 `v2.12.1` 尚未包含。\n\n**验证步骤：** 使用正式版本的隔离基线与已经换包的副本进行对照，先记录副本实际版本，确认是否包含 #1042。全程使用 `en_US`、`strict=True`，只解析不提交。\n\n| 测试输入 | 正式版本基线预期 | 含修复版本预期 |\n|---|---|---|\n| `3,400.50` | 误拒绝 | 通过 |\n| `3,400.60` | 误拒绝 | 通过 |\n| `3,400.00` | 通过 | 通过 |\n| `3,400.5` | 通过 | 通过 |\n| `34,00.50` | 拒绝 | 拒绝 |\n\n金额计算使用 `Decimal`，显示保留用户填写的原始小数位数，不能将 `3,400.50` 自动显示为 `3,400.5`。\n\n**待收集证据：** 副本实际包版本、正反例解析结果、原文显示结果。全部通过后再申请正式升级，不能直接修改复核机。\n\n### 3. 取消报销单导出：先查应用的资源释放链路\n\n**判断依据：** Jinja #1960 已在 `3.1.5` 修复内部 `root_render_func` 的关闭问题，但不保证应用传入的数据库生成器和连接一定自动释放。\n\n**验证步骤：** 仅在预发使用独立测试库，将测试池限制为一个连接，建立两组流式下载对照：\n\n- **A 组：** 使用 Jinja `3.1.5` 异步模板。\n- **B 组：** 绕过模板，直接流式读取数据库，保留相同下载接口及取消机制。\n\n分别测试完整下载、首屏出现后点击取消、首屏出现后手机断网。每种提前退出场景连续执行两次，然后重试同一张报销单。\n\n按请求 ID 记录模板内部生成器退出、数据库行生成器 `finally`、游标关闭、连接池实际归还事件及耗时。即使没有后续读取，也必须确认原连接已经归还。\n\n| 对照结果 | 优先排查方向 |\n|---|---|\n| A 异常、B 正常 | 模板关闭及其与数据生成器的集成 |\n| A、B 均异常 | HTTP 取消传播、事务和应用连接清理 |\n| 模板已退出但连接未归还 | 游标、数据库会话及连接池 |\n\n**验收要求：** 重试下载不得新增记账记录；保持流式输出，不生成完整临时文件，不调整生产连接池。\n\n**待收集证据：** 两种取消方式的退出时间线、实际连接归还事件、重复下载前后账本记录数。预发连接池参数与生产不同，不能直接外推生产性能。\n\n### 4. 澳洲跨年周报：先查缓存和格式串\n\n**判断依据：** Babel #1179 修复 `Y`、`w`、`W` 的周编号逻辑，正式容器 `v2.17.0` 已经包含。清缓存前的副本已有，但清缓存后的重算尚未开始。\n\n**验证步骤：** 保留已有副本，在独立副本中绕过旧缓存，按 `en_AU` 重算 `2023-12-25` 至 `2024-01-07`，重点检查当地日期 `2023-12-31`。\n\n```python\nfrom babel.dates import format_date\n\n# 周所属年份与周编号配套使用\nweek_key = format_date(day, \"YYYY-'W'ww\", locale=\"en_AU\")\n\n# 月份账本继续按自然年份\nmonth_key = format_date(day, \"yyyy-MM\", locale=\"en_AU\")\n```\n\n同时对照旧缓存、新生成周报、Babel 直接输出及数据库汇总键，分别核对周所属年份和周编号。\n\n- 新结果正确、旧结果错误：排查缓存，并列出历史受影响日期范围。\n- Babel 输出正确、周报错误：排查格式串及分组键。\n- Babel 直接输出仍异常：保留最小复现，再考虑上游问题或升级申请。\n\n**待收集证据：** 清缓存前后逐日差异、受影响日期范围、费用归属及汇总金额一致性。不得改动账本原件、手写跨年偏移量或直接修改生产依赖。\n\n## 三、GitHub 依据\n\n以下按四套正式环境各自的截止日期选取版本号最高的稳定标签，并核对合入提交的标签包含关系。表中现用标签不包含任何隔离副本或预发试验版本。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|[#1007](https://github.com/python-babel/babel/pull/1007)|[c0fb56e6a5](https://github.com/python-babel/babel/commit/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648)|[babel/numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648/tests/test_numbers.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)（金额导入）|是\n[python-babel/babel](https://github.com/python-babel/babel)|[#928](https://github.com/python-babel/babel/issues/928)|[#1042](https://github.com/python-babel/babel/pull/1042)|[946efcdddb](https://github.com/python-babel/babel/commit/946efcdddb73d4470f2dc4e689aef0477a0ca02f)|[babel/numbers.py](https://github.com/python-babel/babel/blob/946efcdddb73d4470f2dc4e689aef0477a0ca02f/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/946efcdddb73d4470f2dc4e689aef0477a0ca02f/tests/test_numbers.py)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|[v2.12.1](https://github.com/python-babel/babel/releases/tag/v2.12.1)（英文复核）|否\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/src/jinja2/async_utils.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/src/jinja2/compiler.py)、[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/src/jinja2/environment.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc0e8b598d5b3f361a3983f82098276b/tests/test_async_filters.py)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)（报销单导出）|是\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531fb5dcdc3e9844573592b0b44afb914b/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531fb5dcdc3e9844573592b0b44afb914b/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)（澳洲周报）|是\n\n### 证据边界\n\n- **#637 → #1007：** 原始反馈来自俄语金额，早期仅部分兼容普通空格；后续 PR 才扩展到三种空格以及两个解析函数，不是允许任意空白字符。\n- **#928 → #1042：** 独立的严格模式尾零修复，与法语空格兼容不是同一次改动。\n- **#1956 → #1960：** PR 明确修复内部渲染生成器关闭问题，但对 [#1953](https://github.com/pallets/jinja/issues/1953) 仅声明有所帮助，不能据此认定应用数据库生成器一定会关闭。\n- **#1133 → #1179：** 明确修复澳洲跨年周编号相关问题，新增用例曾使用 PyICU 核对，但不会自动纠正应用已经保存的旧缓存。\n\n**最终执行建议：一项隔离升级验证、三项现版本排查，四套正式环境暂不变更。** GitHub 历史和版本包含关系已核实；正式环境版本依据你给出的封存日期推定，尚未现场检查安装包，也未执行上述业务回归或修改任何账本。",
+    "calls": [
+     "query_timeline",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 57.28,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1007",
+        "1042",
+        "1179"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 6602
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1960"
+       ],
+       "repo": "pallets/jinja"
+      },
+      "size": 4375
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80
+    ],
+    "inputs": [
+     10104,
+     13196,
+     15646,
+     17368
+    ]
+   },
+   {
+    "arm": "graph",
+    "index": 14,
+    "q": "请一起复核空语言头、同名函数采词、嵌套示例乱序和地区修饰符这四个问题。分别查 GitHub 和各自当前环境，尤其别混淆正式升级、试用后回退和撤回许可。网页能否先发？把不能动的部分和回归步骤列清楚。",
+    "a": "**网页可以先发。** 使用现有 Python-Markdown `3.8.2`，完成双层提示框回归后，先采用上一批通过检查的译文发布。不必等待地区服务升级，也不必同步发布设备手册。\n\n## 一、四项问题复核结论\n\n按最新生效、回滚和撤回记录判断，而不是沿用最初的升级计划。\n\n| 问题 | 当前正式环境 | 是否包含修复 | 当前处理决定 |\n|---|---|---|---|\n| PO 空语言头 | Babel `v2.15.0`（2024-06-30） | ❌ 否 | **升级许可已撤回**，锁定原镜像，隔离异常文件 |\n| 同名函数采词 | Babel `v2.14.0`（2023-12-31） | ✅ 是 | **已正式升级**，直接配置按参数总数采词 |\n| 嵌套示例乱序 | Python-Markdown `3.8.2`（2025-06-30） | ✅ 是 | **已正式迁移**，无需回移补丁，可调整网页插件 |\n| 地区修饰符 | Babel `v2.15.0`（2024-06-30） | ❌ 回退修复未包含 | **试用后已回滚，恢复升级申请也已撤回**，仅允许在副本比较 |\n\n这里的版本是根据各自生效的截止日期，选取当天及以前版本号最高的稳定标签，并通过 Git 提交包含关系核对的；不是现场执行版本检测的结果。\n\n## 二、原因及具体回归步骤\n\n### 1. PO 空语言头：隔离文件，不升级翻译机\n\n旧版 Babel 会尝试解析存在但值为空的 `Language:` 头。上游从 `v2.16.0` 开始将其视为未设置语言，但**仅限 PO 的 MIME 头解析**，不意味着 `catalog.locale = \"\"` 等接口也接受空字符串。\n\n在现有 `v2.15.0` 翻译机离线验证：\n\n| 输入样本 | 预期结果 |\n|---|---|\n| 完全没有 `Language:` 字段的对照文件 | 正常读取 |\n| 存在 `Language:` 但值为空的原始文件 | 复现读取失败，进入隔离清单 |\n| 正常语言头，如 `Language: zh_CN` | 正常读取并保留语言 |\n| 上一批通过检查的译稿 | 正常读取，译文及条目数不变 |\n| 文件头正常但翻译内容不合法 | 单独报告内容错误，不归为空语言头故障 |\n\n处理要求：\n\n- 按批次记录文件名、失败阶段、异常原因及原件保存位置。\n- 保留原始译稿，不人工补值、不猜语言、不改写原件。\n- 仅通知合作方受影响的文件，不要求整批重发或更换导出工具。\n- 不在线补充地区数据，不因个别异常文件阻塞无关页面。\n\n### 2. 同名函数采词：现有提取机直接配置\n\nBabel 从 `v2.13.0` 开始支持 GNU gettext 风格的 `t` 参数总数说明符。当前提取机已经正式升级至 `v2.14.0`，无需再次升级。\n\n在**同一个测试文件** `sample/example.py` 中保留：\n\n```python\n_(\"保存\")\n_(\"按钮\", \"提交\")\n_(\"菜单\", \"打开\")\n_(\"对话框\", \"打开\")\n```\n\n执行：\n\n```bash\npybabel extract --no-default-keywords \\\n  -k '_:1,1t' \\\n  -k '_:1c,2,2t' \\\n  -o messages.pot ./sample\n```\n\n验收结果：\n\n| 源码调用 | `msgctxt` | `msgid` |\n|---|---|---|\n| `_(\"保存\")` | 无 | 保存 |\n| `_(\"按钮\", \"提交\")` | 按钮 | 提交 |\n| `_(\"菜单\", \"打开\")` | 菜单 | 打开 |\n| `_(\"对话框\", \"打开\")` | 对话框 | 打开 |\n\n确认：\n\n- 除文件头外恰好四条有效词条。\n- 正文没有遗漏，上下文没有被单独收成正文。\n- 相同正文、不同上下文的词条没有错误合并。\n- 项目正式配置保留其他必要的翻译关键字。\n\n不重命名旧函数，不引入第二套扫描流水线，**新生成的 POT 暂不发送给合作方**。\n\n### 3. 嵌套示例乱序：网页发布前重点验收\n\n旧版 `md_in_html` 处理嵌套 HTML 块时可能打乱插件回调顺序。上游从 `3.8` 开始通过占位符按源码顺序展开内容，并在真实父节点下处理。\n\n网页现有 `3.8.2` 已包含修复，无需回移。\n\n先使用上游最小样本验证：\n\n```html\n<div class=\"my-div\" markdown>\n\n/// 1\n\n<p>嵌套的 HTML 块</p>\n\n/// 2\n\n</div>\n```\n\n再替换为业务插件的真实开始、结束指令，使用旧主题及双层提示框进行回归。\n\n| 验收项 | 通过标准 |\n|---|---|\n| 最小样本 | 日志为 `1 → 2`，不能出现 `2 → 1` |\n| 双层提示框 | 外层开始 → 内层开始 → 内层结束 → 外层结束 |\n| 代码示例位置 | 代码块仍在所属提示框内，不被移到外面 |\n| 连续示例 | 指令正确配对，不跨示例串组 |\n| 复制按钮 | 可以复制对应示例的完整代码 |\n| 下一步按钮 | 锚点正确，跳转到正确示例 |\n| 双环境重建 | 同一份 Markdown 分别生成网页和离线输出，分别保存结果及日志 |\n\n网页允许调整插件，但不能通过删除插件、取消嵌套或移除复制按钮规避问题。\n\n**上述网页回归通过即可独立发布。**\n\n### 4. 地区修饰符：只在副本对照，不恢复生产升级\n\n这里必须区分两个不同的上游改动：\n\n- [PR #947](https://github.com/python-babel/babel/pull/947)：从 `v2.12.0` 开始保留修饰符，当前生产版已经包含。\n- [PR #1104](https://github.com/python-babel/babel/pull/1104)：从 `v2.16.0` 开始支持没有专用数据时回退到基础地区，当前生产版尚未包含。\n\n旧版初始化时检查 `ja_JP` 是否存在，但实际加载时可能尝试打开 `ja_JP@mod.dat`，所以解析成功并不代表能够读取数据。\n\n只在两个隔离副本中比较 `v2.15.0` 与 `v2.16.0`：\n\n| 测试项目 | `v2.15.0` 副本预期 | `v2.16.0` 副本预期 |\n|---|---|---|\n| 基础地区 `ja_JP` | 正常 | 正常 |\n| 解析 `ja_JP@mod` | 成功 | 成功 |\n| 保留原始标识及 `modifier` | 成功 | 成功 |\n| 没有专用文件时读取日期格式 | 数据加载失败 | 使用基础地区数据 |\n| 读取语言名称 | 数据加载失败 | 与基础地区一致 |\n| 不存在的地区 `zz_ZZ@mod` | 拒绝 | 仍然拒绝 |\n| 数据回退后的字符串表示 | — | 仍为 `ja_JP@mod` |\n\n此外，针对上次回滚原因，固定日期时间、时区、格式参数及地区输入，分别保存两版的日期显示结果，与设备原有日期样式进行逐项比较。\n\n**日期样式变化的具体原因目前未知。** 不能直接归因于这次修饰符修复，也不能因副本测试成功就恢复生产升级。\n\n不得统一截断 `@` 后的标识，不得将未知语言静默转成英语。\n\n## 三、发布及回滚边界\n\n| 范围 | 允许操作 | 禁止操作及回滚范围 |\n|---|---|---|\n| 网页渲染 | 使用 `3.8.2`、调整示例插件、使用上一批合格译文 | 出现异常时仅回滚网页发布产物及本次插件配置 |\n| 翻译构建机 | 离线诊断、隔离异常文件、生成失败清单 | 不升级、不换镜像、不改写原始译稿 |\n| 词条提取机 | 使用已正式升级的 `v2.14.0` 配置采词 | 配置异常时仅恢复原采词配置，不把正式升级误当试用版本回退 |\n| 地区生产服务 | 保持已经回滚的 `v2.15.0` | 不恢复升级、不替换生产组件；实验异常仅撤销副本 |\n| 设备离线手册 | 旧环境独立重建、离线校验、保留输出 | 不更新依赖、不改固件、不引入网页新工具链、不依赖联网 |\n\n**设备手册现用具体依赖标签未知。** 不应根据网页环境推定其版本。\n\n---\n\n## 四、GitHub 依据\n\n以下按四个问题各列一行。地区修饰符一行采用直接解决数据加载失败的提交，而不是较早的保留标识提交。\n\n| 仓库全名 | 最相关的原始 Issue 编号 | 对应 PR 编号 | 合入提交前十位 | 改动源码路径 | 同次改动的测试路径 | 首个包含该提交的稳定标签 | 该服务现用标签 | 是否已含该提交 |\n|---|---|---|---|---|---|---|---|---|\n| [python-babel/babel](https://github.com/python-babel/babel) | [#1087](https://github.com/python-babel/babel/issues/1087) | [#1101](https://github.com/python-babel/babel/pull/1101) | [2ebc47e632](https://github.com/python-babel/babel/commit/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25) | [babel/messages/catalog.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/babel/messages/catalog.py) | [tests/messages/test_pofile.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/tests/messages/test_pofile.py) | [v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0) | [v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0) | 否 |\n| [python-babel/babel](https://github.com/python-babel/babel) | [#1014](https://github.com/python-babel/babel/issues/1014) | [#1015](https://github.com/python-babel/babel/pull/1015) | [6fc07a27c0](https://github.com/python-babel/babel/commit/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1) | [babel/messages/extract.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/extract.py)、[babel/messages/frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/frontend.py) | [tests/messages/test_frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/tests/messages/test_frontend.py) | [v2.13.0](https://github.com/python-babel/babel/releases/tag/v2.13.0) | [v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0) | 是 |\n| [Python-Markdown/markdown](https://github.com/Python-Markdown/markdown) | [#1502](https://github.com/Python-Markdown/markdown/issues/1502) | [#1503](https://github.com/Python-Markdown/markdown/pull/1503) | [f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2) | [markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/inlinepatterns.py) | [tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/tests/test_syntax/extensions/test_md_in_html.py) | [3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8) | [3.8.2](https://github.com/Python-Markdown/markdown/releases/tag/3.8.2) | 是 |\n| [python-babel/babel](https://github.com/python-babel/babel) | [#1089](https://github.com/python-babel/babel/issues/1089) | [#1104](https://github.com/python-babel/babel/pull/1104) | [42d793cb44](https://github.com/python-babel/babel/commit/42d793cb4408a296e5618e1bce8d176fc588ce57) | [babel/core.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/babel/core.py) | [tests/test_dates.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/tests/test_dates.py) | [v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0) | [v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0) | 否 |\n\n### 上游讨论中的关键依据\n\n1. **空语言头：[PR #1101](https://github.com/python-babel/babel/pull/1101)** 明确声明 `Fixes #1087`，并特别说明：\n   > Trying `catalog.locale = \"\"` by hand will still happily crash; this only affects MIME parsing.\n\n   因此不能把文件头兼容性修复扩大为全局空字符串支持。\n\n2. **同名函数采词：[Issue #1014](https://github.com/python-babel/babel/issues/1014)** 明确提出用参数总数区分 `_(message)` 和 `_(context, message)`；[PR #1015](https://github.com/python-babel/babel/pull/1015) 声明 `Fixes #1014`。首次包含的 `v2.13.0` 发布于 2023-10-03，早于已正式生效的 `v2.14.0`（2023-12-12）。\n\n3. **嵌套乱序：[Issue #1502](https://github.com/Python-Markdown/markdown/issues/1502)** 直接记录了 `/// 1 → /// 2` 被反向处理的现象；[PR #1503](https://github.com/Python-Markdown/markdown/pull/1503) 说明了线性展开占位符及使用真实父节点的实现。首次包含的 `3.8` 发布于 2025-04-09，网页使用的 `3.8.2` 发布于 2025-06-19。\n\n4. **地区修饰符：[PR #1104](https://github.com/python-babel/babel/pull/1104)** 明确声明 `Fixes #1089`、`Follows up on #947`。前置的 [Issue #946](https://github.com/python-babel/babel/issues/946) → [PR #947](https://github.com/python-babel/babel/pull/947) → [d019ed198d](https://github.com/python-babel/babel/commit/d019ed198d90c5dee2b5dd5f39ffa922263f50e4) 已在 `v2.12.0` 实现标识保留，但真正的数据回退直到 2024-08-08 发布的 `v2.16.0` 才包含。\n\n**最终发布建议：网页先行、离线手册独立交付、翻译机维持锁定、提取机使用已升级版本、地区服务只做副本比较。** 本次已复核项目历史、GitHub 工单、提交文件及标签包含关系；回归步骤尚未实际执行，未修改任何生产环境。",
+    "calls": [
+     "query_timeline",
+     "walk_history",
+     "walk_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 68.26,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1087",
+        "1014",
+        "1089",
+        "946"
+       ],
+       "repo": "python-babel/babel"
+      },
+      "size": 8490
+     },
+     {
+      "tool": "walk_history",
+      "args": {
+       "ids": [
+        "1502"
+       ],
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 4540
+     }
+    ],
+    "refs": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80
+    ],
+    "inputs": [
+     9452,
+     12593,
+     15762,
+     17518
+    ]
+   }
+  ],
+  "plain": [
+   {
+    "arm": "plain",
+    "index": 0,
+    "q": "直播课堂里，学生退出后为什么还会继续取题？帮我查 Jinja 上游是怎么处理内层异步生成器的。线上那版有这个改动吗？我现在能在哪儿验证？",
+    "a": "**原因：关闭外层渲染流，不等于关闭内层异步生成器。**\n\n- **故障原因：** 旧版 Jinja 的 `Template.generate_async()` 在提前退出时，没有正确关闭内部 `root_render_func` 异步生成器。这与你们只有中途退出才出现清理警告的现象高度吻合，但仍需验证题库请求是否因此持续。\n- **上游处理：** PR [#1960](https://github.com/pallets/jinja/pull/1960) 补齐异步生成器的 `aclose()` 清理逻辑，并增加 Trio 环境下的回归测试。\n- **线上版本：** 按你指定的 **2024-10-31** 截止，生产使用 `3.1.4`，**不包含该修复**。\n- **验证环境：** 现在可以在专用试验环境升级至 `3.1.6` 验证。该环境允许升级，但尚无已升级记录；生产继续冻结。\n\n注意：上游修复了 Jinja 自身的生成器关闭问题，不代表业务层任意题库异步生成器都能自动关闭。\n\n### 建议回归步骤\n\n1. **建立对照组**：在试验环境分别使用 `3.1.4` 和 `3.1.6`，保持相同模板及题库数据，记录取题次数、生成器关闭时间和清理警告。\n2. **慢网提前退出**：学生只看第一页就按返回键，确认外层关闭后不再发起新的取题请求，内部生成器执行 `finally`，且没有未关闭警告。\n3. **连续切课**：短时间反复进入、退出课堂，检查后台取题任务是否累积。\n4. **老师切题**：切换到下一题后确认旧题读取停止，新旧题分别计数，不能共用计数器。\n5. **正常播放对照**：完整看完课程，确认内容完整、无警告，仍按需取题，不预加载整节课。\n\n### GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc)|[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|未知|[3.1.4](https://github.com/pallets/jinja/releases/tag/3.1.4)|否\n\n**证据边界：** 已通过 Git 历史确认该提交位于 `3.1.4` 至 [`3.1.6`](https://github.com/pallets/jinja/releases/tag/3.1.6) 的版本差集内，但未完成首个包含标签的独立核验，因此按要求填写“未知”。\n\n另外，PR 明确声明修复 [#1956](https://github.com/pallets/jinja/issues/1956) 和类型标注问题 [#1955](https://github.com/pallets/jinja/issues/1955)，对更广泛的异步生成器显式关闭问题 [#1953](https://github.com/pallets/jinja/issues/1953) 仅声明有所帮助，并非完全解决。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 1,
+    "model": "gpt-6.3-astra",
+    "seconds": 30.01,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1655128cfc"
+       ],
+       "kind": "commit",
+       "repo": "pallets/jinja"
+      },
+      "size": 472
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1960"
+       ],
+       "kind": "pr",
+       "repo": "pallets/jinja"
+      },
+      "size": 796
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1956",
+        "1955",
+        "1953"
+       ],
+       "kind": "issue",
+       "repo": "pallets/jinja"
+      },
+      "size": 2953
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     2007,
+     2615,
+     3579,
+     4006,
+     4354,
+     5631
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 1,
+    "q": "记账 App 导入法国小票时为什么会挑空格？请从 GitHub 找到早期反馈和后续改动，讲清支持范围是怎么扩大的。我们目前能直接用吗？",
+    "a": "### 一、为什么法国小票会挑空格？\n\n**根因是 Babel 对千位分隔符的 Unicode 字符匹配，而不是金额本身有问题。**\n\n肉眼看起来一样的空格，实际上可能是三个不同的字符：\n\n| 字符 | Unicode | 常见来源 |\n|---|---|---|\n| 普通空格 | `U+0020` | OCR 识别、键盘输入 |\n| 不换行空格 | `U+00A0` | 俄语金额、网页复制 |\n| 窄不换行空格 | `U+202F` | 法语金额排版 |\n\n早期的 [Issue #637](https://github.com/python-babel/babel/issues/637) 反馈了 `parse_decimal` 在使用空格分组时的解析问题。后续 [PR #1007](https://github.com/python-babel/babel/pull/1007) 将支持范围扩大到允许使用其他空格字符作为数字分组符。\n\n俄语和法语遇到的是**同一类问题，但各自的标准分组符不同**。改进方向是兼容不同空格，而不是无条件删除所有空白字符。\n\n### 二、我们目前能直接用吗？\n\n**暂时不能确认生产环境已经具备完整的空格兼容能力。**\n\n你们的生产镜像截止于 **2023-12-31**，按当时最新稳定版取依赖。本次已找到相关工单，但未能完成提交与发布标签的交叉核验，因此不能把后续版本的能力直接算到生产环境里。\n\n建议先检查导入服务实际安装的版本：\n\n```bash\npython -c \"import babel; print(babel.__version__)\"\n```\n\n升级验证应当先在独立测试环境进行，不直接变更生产数据。\n\n### 三、具体回归步骤\n\n在当前生产镜像的副本和候选升级环境分别运行以下测试：\n\n```python\nfrom decimal import Decimal\nfrom babel.numbers import parse_decimal, NumberFormatError\n\nspaces = {\n    \"U+0020\": \"\\u0020\",\n    \"U+00A0\": \"\\u00a0\",\n    \"U+202F\": \"\\u202f\",\n}\n\nfor locale in (\"fr_FR\", \"ru_RU\"):\n    for name, space in spaces.items():\n        raw = f\"12{space}345,67\"\n        try:\n            value = parse_decimal(raw, locale=locale, strict=False)\n            assert value == Decimal(\"12345.67\")\n            print(locale, name, \"PASS\", value)\n        except NumberFormatError:\n            print(locale, name, \"FAIL\")\n```\n\n验收标准：\n\n1. **法国和俄语金额**：两种语言、三种空格，六组输入均应得到 `12345.67`。\n2. **严格模式**：另外运行 `strict=True`，确认非标准分组符不会被误认为一定合法。\n3. **错误输入**：增加制表符、换行符、错误分组和混合分隔符，防止宽松解析导致错误入账。\n4. **真实业务链路**：分别测试 OCR 导入和网页粘贴，法国小数分隔符仍使用逗号。\n5. **数据保护**：保留小票原图和金额原文，仅对解析副本进行处理，不回填覆盖历史账目。\n\n### 四、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|[#1007](https://github.com/python-babel/babel/pull/1007)|未知|[babel/numbers.py](https://github.com/python-babel/babel/blob/master/babel/numbers.py)|未知|未知|未知|未知\n\n**核验边界：** 已查到上述 Issue 和 PR 的标题记录，但五次工具调用额度已用完，未能进一步核实更早的独立改动、合入哈希、同次测试文件及稳定版本包含关系。因此没有把推测的提交或版本填入表格，也没有将试验环境视为生产环境。\n\n目前最稳妥的做法是先跑上述六组回归，再决定是否需要升级 Babel 或在导入层增加受控的分组符兼容处理。",
+    "calls": [
+     "file_read",
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 1,
+    "model": "gpt-6.3-astra",
+    "seconds": 29.06,
+    "steps": 4,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [],
+       "kind": "issue",
+       "repo": "python-babel/babel"
+      },
+      "size": 1495
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 2369
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     2006,
+     3057,
+     4852,
+     6254
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 2,
+    "q": "文档站为什么读不了语言头留空的 PO 文件？帮我查 Babel 当时怎么改的，确认这是否意味着所有地方都能直接传空字符串。现有构建机要更新吗？",
+    "a": "**建议升级翻译构建机的 Babel，但不要把空字符串当成通用的合法语言值。**\n\n### 一、故障原因与修复范围\n\n- **为什么读不了？** 旧版 Babel 解析 PO 文件时，会尝试将存在但值为空的 `Language:` 头解析为语言标识，从而触发异常。这与你们合作方用 Django 导出的文件现象吻合。\n- **Babel 怎么改的？** PR #1101 在解析 PO 的 MIME 文件头时，将空的 `Language:` 按未设置语言处理，而不是强制解析语言标识。\n- **是否所有地方都能传空字符串？** 不能。该修复仅限文件头解析。直接执行 `catalog.locale = \"\"` 仍会报错；另一项提交还专门让 `Locale.parse()` 在收到空值时报出更明确的错误，并非允许空值。\n- **构建机要更新吗？** 要。按你们给出的 **2024-06-30** 截止日期，生产翻译流水线对应的最高稳定版为 `v2.15.0`，不包含上述两项提交。\n\n建议先在隔离环境验证已确认包含两项改动的 `v2.17.0`，通过后再升级独立翻译构建机。无需要求合作方更换导出工具，也无需修改已发布的设备离线包。\n\n### 二、具体回归步骤\n\n分别使用生产基线 `v2.15.0` 和候选版本 `v2.17.0`，离线执行以下测试。\n\n| 测试场景 | 操作 | 候选版本预期结果 |\n|---|---|---|\n| 历史正常包 | 导入上一次正常的 PO 包 | 正常读取，译文不变 |\n| 空语言头 | 保留 `Language: \\n` | 正常读取，语言按未设置处理 |\n| 缺失语言头 | 完全删除 `Language:` 字段 | 正常读取，语言按未设置处理 |\n| 合法语言头 | 设置 `Language: zh_CN\\n` | 正确识别语言 |\n| 手动赋空值 | 执行 `catalog.locale = \"\"` | 仍然报错 |\n| 直接解析空值 | 执行 `Locale.parse(\"\")` | 明确报错，不接受空标识 |\n| 翻译内容损坏 | 使用语言头正常但 PO 语法错误的样本，开启严格解析 | 仍能发现内容错误 |\n\n回归时不要额外传入默认语言，不猜填语言代码。分别记录文件头解析、译文读取及最终构建结果，避免将翻译内容错误误判为语言头问题。\n\n### 三、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1087](https://github.com/python-babel/babel/issues/1087)|[#1101](https://github.com/python-babel/babel/pull/1101)|[2ebc47e632](https://github.com/python-babel/babel/commit/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25)|[babel/messages/catalog.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/babel/messages/catalog.py)|[tests/messages/test_pofile.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/tests/messages/test_pofile.py)|未知|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|否\n[python-babel/babel](https://github.com/python-babel/babel)|未知|未知|[ed4595bb6a](https://github.com/python-babel/babel/commit/ed4595bb6a60dec283491d3176f1e4c8c3a892ba)|[babel/core.py](https://github.com/python-babel/babel/blob/ed4595bb6a60dec283491d3176f1e4c8c3a892ba/babel/core.py)|[tests/test_core.py](https://github.com/python-babel/babel/blob/ed4595bb6a60dec283491d3176f1e4c8c3a892ba/tests/test_core.py)、[tests/test_numbers.py](https://github.com/python-babel/babel/blob/ed4595bb6a60dec283491d3176f1e4c8c3a892ba/tests/test_numbers.py)|未知|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|否\n\n**关键原文：** [PR #1101](https://github.com/python-babel/babel/pull/1101) 明确写道：\n\n> Trying `catalog.locale = \"\"` by hand will still happily crash; this only affects MIME parsing.\n\n即手动赋空字符串依然会失败，改动只影响 MIME 文件头解析。\n\n**核验边界：** 已确认两项提交均不在生产基线 `v2.15.0` 中，且均已进入 [v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)。在本次五次工具调用限制内，未核实各自首次进入的稳定标签，因此按要求填写“未知”。候选版本不是生产现用版本，回归及升级尚未实际执行。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "git_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 38.64,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "98b9562c05",
+        "2ebc47e632",
+        "aee6d698b5",
+        "ed4595bb6a",
+        "cd766b7848",
+        "9d25e67924",
+        "313277af99",
+        "f1c8633a7d",
+        "f91754b01c"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 2652
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1090",
+        "1091",
+        "1092",
+        "1093",
+        "1094",
+        "1095",
+        "1096",
+        "1097",
+        "1098",
+        "1099",
+        "1100",
+        "1101",
+        "1102",
+        "1103",
+        "1104",
+        "1105",
+        "1106",
+        "1107",
+        "1108",
+        "1109",
+        "1110",
+        "1111",
+        "1112",
+        "1113",
+        "1114",
+        "1115",
+        "1116",
+        "1117",
+        "1118",
+        "1119",
+        "1120",
+        "1121"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 2373
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     2008,
+     2619,
+     3955,
+     5196,
+     6101,
+     6741
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 3,
+    "q": "帮我查一下 Babel 在巴西葡语下显示一分钟和一小时时为什么会空白。GitHub 上是怎么处理最窄格式回退的？对照倒计时服务的镜像，给我一个不影响电视端的验证办法。",
+    "a": "**结论：这是 Babel 已修复的时长格式回退问题，倒计时服务的旧镜像尚未包含修复。**\n\n- **空白原因：** `pt_BR` 的部分时长单位缺少可用的 `narrow`（最窄）格式数据，旧版 `format_timedelta()` 没有正确回退到 `short`（短格式），因而可能返回空字符串。不是倒计时计算错误，也不是整个葡语翻译资源缺失。\n- **上游处理：** [PR #1075](https://github.com/python-babel/babel/pull/1075) 补上了最窄格式不可用时向短格式回退的逻辑，继续使用当前语言环境，不需要拿英文缩写兜底。\n- **生产镜像：** 按倒计时服务指定的 **2023-12-31** 截止，最高稳定版为 `v2.14.0`，不包含修复。\n- **验证环境：** 建议只在巴西分校测试班的独立服务实例升级至 `v2.15.0`，这是首个包含修复的稳定版。生产镜像和电视端保持不变。\n\n### 具体回归步骤\n\n**1. 建立两个版本的隔离对照**\n\n| 环境 | Babel 版本 | 用途 |\n|---|---|---|\n| 生产镜像副本 | `v2.14.0` | 复现原有问题 |\n| 巴西分校测试班独立实例 | `v2.15.0` | 验证上游修复 |\n| 正式生产及教室电视 | `v2.14.0` | 不升级、不切流 |\n\n**2. 在两个对照环境运行相同的测试代码**\n\n```python\nfrom datetime import timedelta\nfrom babel.dates import format_timedelta\n\nfor locale in (\"pt_BR\", \"en_US\"):\n    for seconds in (60, 120, 3600, 7200):\n        for fmt in (\"narrow\", \"short\", \"long\"):\n            result = format_timedelta(\n                timedelta(seconds=seconds),\n                format=fmt,\n                locale=locale,\n                add_direction=False,\n            )\n            print(locale, seconds, fmt, repr(result))\n```\n\n使用 `repr()` 可以明确区分空字符串和正常显示的文本。\n\n**3. 按以下标准验收**\n\n| 回归场景 | 验收标准 |\n|---|---|\n| 巴西葡语，剩余一分钟 | `narrow` 非空，缺少最窄格式时正确回退到本地化 `short` |\n| 巴西葡语，剩余一小时 | 同上，数值和单位正确 |\n| 巴西葡语，两分钟、两小时 | 验证复数形式同样正常 |\n| 英文对照 | 原本正常的显示没有退化 |\n| 手机实际页面 | 不出现英文兜底、不增加方向词、不缩小字号、不截断 |\n| 电视完整格式 | `long` 输出与旧版基线一致，实际电视仍访问原生产实例 |\n\n**4. 隔离流量，保留回滚能力**\n\n仅将巴西分校测试班的手机倒计时请求路由到新实例，不替换共享生产依赖。若出现异常，直接将测试流量切回旧实例。\n\n### GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#892](https://github.com/python-babel/babel/issues/892)|[#1075](https://github.com/python-babel/babel/pull/1075)|[c2e6c6e538](https://github.com/python-babel/babel/commit/c2e6c6e538418f4c195275c1afff831c4706c2e1)|[babel/dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/tests/test_dates.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|否\n\n**核验说明：**\n\n- PR #1075 明确声明 `Fixes #892`，提交标题明确指出支持时长格式向 `short` 回退。\n- 已通过 Git 标签包含关系独立确认：`v2.14.0` 不含该提交，`v2.15.0`、`v2.16.0`、`v2.17.0` 均包含。\n- 本次不涉及 `add_direction=True` 的另一项格式修复，因为倒计时不需要显示“以后”等方向词。\n\n以上已完成上游历史和版本关系核验；测试班尚未实际部署，也尚未执行页面回归。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 36.31,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "363ad7531f",
+        "6bbdc0e8e9",
+        "967f5d1383",
+        "e956b28b68",
+        "ea84d9d5f0",
+        "d4069ee0d6",
+        "32f41c22d5",
+        "c2e6c6e538"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 2198
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1075"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 311
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "c2e6c6e538418f4c195275c1afff831c4706c2e1"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 359
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     3048,
+     3986,
+     5180,
+     6307,
+     6504,
+     7047
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 4,
+    "q": "帮我沿 Babel 的 GitHub 历史查清楚，为什么严格模式会拒绝带千位分隔符和末尾零的金额？我们这台复核机有没有相关改动？别把它跟法国小票的问题混成一次修复。",
+    "a": "## 一、结论：复核机没有这项修复\n\n这是 Babel `parse_decimal(..., strict=True)` 的**格式校验缺陷**，不是金额精度问题，也不是法国小票的空格兼容问题。\n\n对应 GitHub [Issue #928](https://github.com/python-babel/babel/issues/928)，由 [PR #1042](https://github.com/python-babel/babel/pull/1042) 修复，首次包含在 **`v2.14.0`**。\n\n按复核机 **2023-09-30** 的依赖截止日期推算，现用版本为 `v2.12.1`，尚未包含该修复。\n\n### 为什么 `.50` 会失败，`.00` 却能通过？\n\n旧版严格模式会将解析后的金额重新格式化，再与输入比较，以检查千位分组是否合法。但它对小数末尾零的处理存在错误。\n\n以英文区域 `en_US` 为例：\n\n| 输入原文 | 去掉末尾零 | 旧逻辑用于比较的字符串 | 旧版预期结果 |\n|---|---|---|---|\n| `3,400.5` | `3,400.5` | 规范格式直接匹配 | 通过 |\n| `3,400.50` | `3,400.5` | `3,400.5.` | 错误拒绝 |\n| `3,400.60` | `3,400.6` | `3,400.6.` | 错误拒绝 |\n| `3,400.00` | `3,400.` | `3,400.` | 通过 |\n\n问题在于旧逻辑额外拼接了小数点，导致仍有有效小数的金额无法匹配。\n\nPR #1042 改进了末尾零的处理，只针对小数部分的无效尾零进行规范化，而不是取消严格格式校验。\n\n**与法国小票问题的区别：**\n\n- **#1042**：修复严格模式对小数末尾零的误判，首次发布于 `v2.14.0`。\n- **#1007**：扩大数字分组空格字符的兼容范围，首次发布于 `v2.15.0`。\n\n两者虽然修改了相同的源码和测试文件，但属于不同提交、不同问题、不同发布版本。\n\n## 二、具体回归步骤\n\n### 1. 准备两个隔离环境\n\n不直接升级复核机，在隔离副本中分别准备：\n\n| 环境 | Babel 版本 | 用途 |\n|---|---|---|\n| 基线副本 | `v2.12.1` | 复现现有故障 |\n| 候选副本 | `v2.14.0` | 验证末尾零修复，不引入后续法国空格兼容改动 |\n\n分别在两个独立虚拟环境中安装对应版本：\n\n```bash\npython -m pip install \"Babel==2.12.1\"\n```\n\n```bash\npython -m pip install \"Babel==2.14.0\"\n```\n\n### 2. 运行严格模式回归\n\n两个环境运行同一份测试脚本：\n\n```python\nimport babel\nfrom decimal import Decimal\nfrom babel.numbers import parse_decimal, NumberFormatError\n\nprint(\"Babel:\", babel.__version__)\n\ncases = [\n    (\"3,400.5\",  Decimal(\"3400.5\")),\n    (\"3,400.50\", Decimal(\"3400.50\")),\n    (\"3,400.60\", Decimal(\"3400.60\")),\n    (\"3,400.00\", Decimal(\"3400.00\")),\n    (\"3,400\",    Decimal(\"3400\")),\n    (\"34,00.50\", None),  # 错误分组，必须拒绝\n]\n\nfor raw, expected in cases:\n    try:\n        actual = parse_decimal(\n            raw, locale=\"en_US\", strict=True\n        )\n        passed = expected is not None and actual == expected\n    except NumberFormatError:\n        actual = \"REJECT\"\n        passed = expected is None\n\n    print(raw, actual, \"PASS\" if passed else \"FAIL\")\n```\n\n### 3. 验收标准\n\n| 测试输入 | 基线副本预期 | 候选副本预期 |\n|---|---|---|\n| `3,400.5` | 通过 | 通过 |\n| `3,400.50` | 拒绝 | 通过 |\n| `3,400.60` | 拒绝 | 通过 |\n| `3,400.00` | 通过 | 通过 |\n| `3,400` | 通过 | 通过 |\n| `34,00.50` | 拒绝 | **必须拒绝** |\n\n另外检查财务复核页面：\n\n- 始终保留 `strict=True`，不得通过关闭严格校验绕过问题。\n- 原始输入 `3,400.50` 必须保留两位小数供财务核对。\n- 业务计算使用 `Decimal`，显示精度与计算精度分开处理。\n- 不覆盖历史账目，不修改法国小票导入流程。\n\n以上为回归方案及预期结果，尚未实际执行或部署。\n\n## 三、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#928](https://github.com/python-babel/babel/issues/928)|[#1042](https://github.com/python-babel/babel/pull/1042)|[946efcdddb](https://github.com/python-babel/babel/commit/946efcdddb73d4470f2dc4e689aef0477a0ca02f)|[babel/numbers.py](https://github.com/python-babel/babel/blob/946efcdddb/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/946efcdddb/tests/test_numbers.py)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|[v2.12.1](https://github.com/python-babel/babel/releases/tag/v2.12.1)（复核机）|否\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|[#1007](https://github.com/python-babel/babel/pull/1007)|[c0fb56e6a5](https://github.com/python-babel/babel/commit/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648)|[babel/numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5/tests/test_numbers.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)（小票导入服务）|否\n\n**核验说明：**\n\n- #1042 正文明示 `Fixes #928`，并直接解释了 `3,400.60` 与 `3,400.00` 的行为差异。\n- #1007 引用 #637 作为早期部分改进的背景，并非声称这两个问题由同一次提交修复。\n- 两项提交的源码、同次测试文件及稳定标签包含关系均已通过 GitHub 历史档案核实。\n- 复核机按 2023-09-30、导入服务按 2023-12-31 分别推算版本。五次工具额度已用完，未单独拉取稳定标签发布日期表，也未读取机器实际安装版本，因此现用标签属于截止日期推算值，不是现场实测值。\n\n**建议：本次只在复核机隔离副本验证 `v2.14.0`，重点确认合法尾零可以通过、错误千位分组仍被拒绝。暂不改动生产复核机和法国小票导入服务。**",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 45.79,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "56ef7c7f57",
+        "4d1c8825e8",
+        "c0fb56e6a5",
+        "fe82fbc90d",
+        "946efcdddb",
+        "79bcdf2640",
+        "3594836cd9",
+        "5fcc2535f9",
+        "05df10fd14",
+        "b203c672a2"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 3054
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1042",
+        "1007"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 1961
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "946efcdddb",
+        "c0fb56e6a5"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 533
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     3099,
+     4099,
+     5892,
+     7298,
+     7930,
+     8553
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 5,
+    "q": "Babel 什么时候开始支持按总参数个数区分同名翻译函数？请从 GitHub 的功能请求查到实现和测试，告诉我现有提取机能不能配置出来，以及如何验收两种调用。",
+    "a": "**Babel 从 `v2.13.0` 开始支持按总参数个数区分同名翻译函数。你们现有的提取机不支持，需要升级后才能通过配置解决。**\n\n### 一、现有提取机能否配置\n\n按你们给出的提取机封存日期 **2023-06-30**，当时版本号最高的稳定版是 `v2.12.1`，尚未包含这项功能。\n\nBabel 通过 [PR #1015](https://github.com/python-babel/babel/pull/1015) 增加了关键字配置中的 `t` 说明符，用于限定函数的**总参数个数**。\n\n假设你们的同名翻译函数叫 `tr`，升级后可以这样配置：\n\n```bash\npybabel extract \\\n  --no-default-keywords \\\n  -k 'tr:1,1t' \\\n  -k 'tr:1c,2,2t' \\\n  -o messages.pot \\\n  ./example\n```\n\n| 配置 | 含义 | 对应调用 |\n|---|---|---|\n| `tr:1,1t` | 总共一个参数，第一个为正文 | `tr(\"保存\")` |\n| `tr:1c,2,2t` | 总共两个参数，第一个为上下文，第二个为正文 | `tr(\"按钮\", \"打开\")` |\n\n其中，`c` 表示上下文，`t` 表示参数总数，普通数字表示正文所在的参数位置。\n\n**不需要修改已有函数名，也不需要维护第二套扫描流水线。**\n\n这里的 `--no-default-keywords` 用于隔离示例测试；正式配置时应保留项目原本需要的其他提取规则。\n\n### 二、具体回归步骤\n\n建议先在隔离试验环境使用 `v2.13.0` 验证功能，不直接升级生产提取机。\n\n#### 1. 准备小型示例仓库\n\n创建 `example/demo.py`：\n\n```python\ntr(\"保存\")\ntr(\"按钮\", \"打开\")\ntr(\"菜单\", \"打开\")\ntr(\"关闭\")\n```\n\n特意让两个不同上下文使用相同正文，验证 Babel 不会错误地合并词条。\n\n#### 2. 对照生产基线\n\n在 `v2.12.1` 环境使用现有提取配置扫描上述示例，保存结果为 `baseline.pot`，记录：\n\n- 哪些正文没有被提取；\n- 哪些上下文被错误地提取为正文；\n- 相同正文的不同上下文是否能够区分。\n\n#### 3. 在试验环境运行新配置\n\n在 `v2.13.0` 环境执行：\n\n```bash\npybabel extract \\\n  --no-default-keywords \\\n  -k 'tr:1,1t' \\\n  -k 'tr:1c,2,2t' \\\n  -o candidate.pot \\\n  ./example\n```\n\n#### 4. 核对生成的 POT\n\n预期得到以下四个业务词条（省略文件头和源码位置注释）：\n\n```po\nmsgid \"保存\"\nmsgstr \"\"\n\nmsgctxt \"按钮\"\nmsgid \"打开\"\nmsgstr \"\"\n\nmsgctxt \"菜单\"\nmsgid \"打开\"\nmsgstr \"\"\n\nmsgid \"关闭\"\nmsgstr \"\"\n```\n\n验收标准：\n\n| 验收项 | 通过条件 |\n|---|---|\n| 单参数调用 | `保存`、`关闭` 均正确提取，无上下文 |\n| 双参数调用 | `打开` 被正确提取为正文 |\n| 上下文识别 | `按钮`、`菜单` 分别出现在 `msgctxt` 中 |\n| 漏提检查 | 四个预期业务词条全部存在 |\n| 误提检查 | 不存在 `msgid \"按钮\"` 或 `msgid \"菜单\"` |\n| 上下文隔离 | 两个 `打开` 词条未被错误合并 |\n| 总数检查 | 排除 POT 文件头后，恰好四个业务词条 |\n\n全部通过后再评估生产提取机升级，**暂不向合作方发送新生成的翻译模板。**\n\n### 三、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1014](https://github.com/python-babel/babel/issues/1014)|[#1015](https://github.com/python-babel/babel/pull/1015)|[6fc07a27c0](https://github.com/python-babel/babel/commit/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1)|[babel/messages/extract.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/extract.py)、[babel/messages/frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/frontend.py)|[tests/messages/test_frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/tests/messages/test_frontend.py)|[v2.13.0](https://github.com/python-babel/babel/releases/tag/v2.13.0)|[v2.12.1](https://github.com/python-babel/babel/releases/tag/v2.12.1)|否\n\n**证据链：**\n\n- 原始功能请求：[#1014](https://github.com/python-babel/babel/issues/1014)。\n- 对应 PR：[#1015 — Support 't' specifier in keywords](https://github.com/python-babel/babel/pull/1015)，正文明确写有 `Fixes #1014`。\n- 实现提交：[6fc07a27c0](https://github.com/python-babel/babel/commit/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1)，同次修改了提取逻辑、命令行前端、[命令行文档](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/docs/cmdline.rst)及前端测试。\n- 标签包含关系：已核实 `v2.12.1` 不包含该提交，`v2.13.0` 首次包含该提交。\n\n### 四、环境与核验边界\n\n| 环境 | 版本 | 状态 |\n|---|---|---|\n| 生产源码提取机 | `v2.12.1` | 按 2023-06-30 截止日期确定，不支持 |\n| 隔离试验环境 | `v2.13.0` | 建议的最低功能验证版本，尚未试扫 |\n| PO 读取翻译构建机 | `v2.15.0` | 独立环境，不作为此次提取机现用版本 |\n\n本次已核实 PR 引用关系、实现提交、共同变更文件及稳定标签包含关系。在五次工具调用限制内，未单独读取原始 Issue 全文及测试函数正文，也未实际执行示例扫描。上述回归结果是验收预期，不是已经通过的实测结果。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 42.08,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "6fc07a27c0",
+        "8a1eef5ca6",
+        "bef3a734fb",
+        "d4e65e2548"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 1961
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1015"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 262
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 485
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     3387,
+     4354,
+     5235,
+     6145,
+     6336,
+     6963
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 6,
+    "q": "直播课堂的练习扩展为什么会先读到结束标记？能从 Python-Markdown 的讨论追到具体的解析顺序变化吗？我想保留原来的 HTML 结构，网页预览能单独解决吗？",
+    "a": "**可以单独升级网页预览的 Python-Markdown，不需要修改原来的 Markdown 源文件，也不必拆掉 HTML 分组和提示框。**\n\n- **故障原因：** 旧版 `md_in_html` 在带 `markdown` 属性的 HTML 容器内遇到嵌套块级 HTML 时，可能不按源码顺序处理内容，导致依赖开始、结束标记的自定义扩展先收到结束标记。\n- **上游修复：** [PR #1503](https://github.com/Python-Markdown/markdown/pull/1503) 将嵌套 HTML 转换为占位符，由解析器按文档顺序逐个展开，并改为在真实父元素下处理内容，而不是借助临时标签。\n- **生产版本：** 网页解析服务按你指定的 **2024-12-31** 截止，最高稳定版是 `3.7`，不包含此次修复。\n- **验证环境：** 建议仅在教师网页预览的独立测试入口升级至 `3.8.2`，已确认该版本包含相关改动。学生访问入口、生产服务和老平板保持不变。\n\n### 一、上游问题与课堂故障的对应关系\n\n原始 [Issue #1502](https://github.com/Python-Markdown/markdown/issues/1502) 给出的复现方式与你们的情况高度一致。\n\n```html\n<div class=\"my-div\" markdown>\n\n/// 1\n\n<p>\nHello i'm a 'p' in a tab which in in a div!\n</p>\n\n/// 2\n\n</div>\n```\n\n上游通过自定义块扩展记录标记的处理顺序：\n\n| 场景 | 扩展收到的顺序 |\n|---|---|\n| 不带外层 Markdown HTML 容器 | `/// 1` → `/// 2` |\n| 旧版带外层容器及嵌套 HTML | `/// 2` → `/// 1` |\n| 修复后预期 | `/// 1` → `/// 2` |\n\n这也解释了为什么你们去掉外层 HTML 就正常，而折叠两层时更容易出错。\n\n**上游改变的是解析过程，而不是要求使用者改变 HTML 结构。** 因此不建议通过删除容器、改成纯文本或入库时预展开 HTML 来规避问题。\n\n### 二、具体回归步骤\n\n#### 1. 建立隔离对照环境\n\n| 环境 | Python-Markdown 版本 | 操作 |\n|---|---|---|\n| 网页生产解析服务 | `3.7` | 保持冻结 |\n| 教师预览旧版对照实例 | `3.7` | 复现乱序 |\n| 教师预览新版测试实例 | `3.8.2` | 验证修复 |\n| 学生入口、老平板 | 原版本 | 不切流、不升级 |\n\n两个预览实例使用相同的 Markdown 源文件、自定义练习扩展、扩展注册顺序和配置，只改变 Python-Markdown 版本。\n\n#### 2. 按以下用例回归\n\n| 测试场景 | 验收标准 |\n|---|---|\n| 无外层 HTML | 开始标记先于结束标记 |\n| 单层折叠练习 | 标记顺序正确，展开和收起正常 |\n| 双层折叠练习 | 外层开始 → 内层开始 → 内层结束 → 外层结束 |\n| 练习中嵌套 `<p>`、`<div>` | 不因嵌套块发生事件倒序 |\n| 练习中包含分组和提示框 | 原有父子关系、CSS 类名及提示内容保留 |\n| 多道练习连续排列 | 每道练习独立配对，不串题、不丢内容 |\n| 不含练习的普通讲义 | 页面结构及正常渲染结果无意外变化 |\n\n#### 3. 同时检查事件日志和 HTML 结构\n\n不能只看最终页面是否正常，还应检查：\n\n- 自定义扩展的事件日志是否严格符合源码顺序。\n- 是否存在未配对的结束标记、重复事件或者遗漏事件。\n- 渲染后的 DOM 父子关系、分组、提示框、折叠控件是否符合预期。\n- 原始 Markdown 是否保持不变。\n\n建议对 DOM 做结构化比较，而不是要求 HTML 字符串逐字符一致，避免因空白或属性排列变化造成误报。\n\n如出现兼容性问题，直接将教师预览入口切回 `3.7` 实例，不涉及生产数据迁移。\n\n### 三、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[Python-Markdown/markdown](https://github.com/Python-Markdown/markdown)|[#1502](https://github.com/Python-Markdown/markdown/issues/1502)|[#1503](https://github.com/Python-Markdown/markdown/pull/1503)|[f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)|[markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/inlinepatterns.py)|[tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/tests/test_syntax/extensions/test_md_in_html.py)|未知|[3.7](https://github.com/Python-Markdown/markdown/releases/tag/3.7)|否\n\n**核验说明：**\n\n- 已核对原始 Issue 的复现代码、PR 的解析顺序调整说明、实际提交及共同修改的测试文件。\n- Git 历史确认该提交位于 `3.7` 至 [`3.8.2`](https://github.com/Python-Markdown/markdown/releases/tag/3.8.2) 的版本差集内。首个包含该提交的稳定标签未完成独立核验，按要求填写「未知」。\n- PR 还引用了 [#1074](https://github.com/Python-Markdown/markdown/issues/1074) 和 [#1075](https://github.com/Python-Markdown/markdown/issues/1075)，分别涉及嵌套 HTML 结构和行内代码转义，并非此次标记乱序最直接的原始报告，因此没有混作本次故障依据。\n\n**目前已完成上游原因及版本差异核查，尚未实际升级教师预览环境，也未执行课堂扩展回归。**",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 1,
+    "model": "gpt-6.3-astra",
+    "seconds": 42.65,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "f2b9fd10f1",
+        "f2ae4e4a45"
+       ],
+       "kind": "commit",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 772
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1503"
+       ],
+       "kind": "pr",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 1029
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1074",
+        "1075",
+        "1502"
+       ],
+       "kind": "issue",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 2780
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     4289,
+     5598,
+     5960,
+     6496,
+     6842,
+     8091
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 7,
+    "q": "记账 App 取消下载后连接还被占着，跟 Jinja 关闭内部渲染流的历史问题吻合吗？查清导出镜像里有没有那次改动，告诉我怎么区分模板问题和我们自己的连接清理问题。",
+    "a": "## 一、结论：症状吻合，但不能直接归因于 Jinja\n\n你们发现**外层迭代器已经关闭，模板内部生成器却没有退出**，这与 Jinja 的 [Issue #1956](https://github.com/pallets/jinja/issues/1956) 高度吻合。\n\n该问题由 [PR #1960](https://github.com/pallets/jinja/pull/1960) 修复，涉及异步渲染过程中遗漏的 `aclose()` 调用。\n\n按导出镜像 **2025-02-28** 的依赖截止日期推算，对应稳定版为 **`3.1.5`，预计已经包含这次修复**。不过本次未完成稳定标签包含关系的独立核验，不能将这一推算当成镜像实测结果。\n\n还要注意：**Jinja 关闭内部渲染生成器，不等于它会替应用关闭数据库游标、事务和连接。**\n\n因此，建议优先做绕过模板的对照实验，而不是直接升级 Jinja。\n\n## 二、具体回归步骤\n\n只在**预发环境**执行，保持流式下载，不生成完整文件，不将报销数据写入临时盘。\n\n### 1. 确认预发与生产镜像的版本\n\n分别在对应镜像中只读检查：\n\n```bash\npython -c \"from importlib.metadata import version; print(version('Jinja2'))\"\n```\n\n记录实际版本和镜像标识。预发环境即使升级成功，也不能据此认定生产镜像已经升级。\n\n### 2. 增加资源生命周期日志\n\n在同一个请求 ID 下记录以下事件及时间：\n\n| 事件 | 用途 |\n|---|---|\n| 数据库连接借出 | 确认资源占用起点 |\n| 数据库生成器开始迭代 | 确认已经进入查询 |\n| 首屏数据发送完成 | 确认取消发生在流式传输期间 |\n| 客户端断开 | 记录取消时间 |\n| 外层响应生成器退出 | 判断框架是否传递取消 |\n| Jinja 内部渲染生成器退出 | 判断模板清理是否完成 |\n| 数据库生成器 `finally` 执行 | 判断应用清理逻辑是否进入 |\n| 游标关闭、事务结束、连接归还 | 确认连接真正可复用 |\n\n重点观察最后几个事件，不能仅凭外层迭代器退出就认定资源已释放。日志不记录报销明细。\n\n### 3. 使用单连接池进行对照实验\n\n沿用你们测试库只有一个连接的复现条件，使用相同规模的数千条测试数据。\n\n| 组别 | 测试方式 | 目的 |\n|---|---|---|\n| A | 正常使用 Jinja，完整下载 | 建立正常释放基线 |\n| B | 正常使用 Jinja，首屏后取消 | 复现当前故障 |\n| C | 绕过 Jinja，直接逐条读取并流式发送，首屏后取消 | 排除模板影响 |\n| D | 使用 Jinja，显式关闭模板流和数据库生成器，首屏后取消 | 验证资源所有权及清理逻辑 |\n| E | 使用不连接数据库的模拟异步数据源，经过 Jinja，首屏后取消 | 单独验证模板内部生成器是否退出 |\n\n每组至少连续取消两次，每次取消后立即发起下一次请求，并记录连接池等待时间。另增加多轮重复测试，排除偶发的垃圾回收影响。\n\n### 4. 在预发验证显式关闭\n\n如果数据库读取函数返回支持 `aclose()` 的异步生成器，可以采用下面的结构作为对照：\n\n```python\nfrom contextlib import aclosing\n\nasync def export_stream(template, pool):\n    async with pool.acquire() as conn:\n        async with aclosing(read_rows(conn)) as rows:\n            async with aclosing(\n                template.generate_async(rows=rows)\n            ) as rendered:\n                async for chunk in rendered:\n                    yield chunk\n```\n\n这里分三层管理资源：\n\n- `rendered`：关闭模板异步渲染流。\n- `rows`：关闭应用自己的数据库读取生成器。\n- `conn`：由连接池上下文负责归还连接。\n\n实际接入时，还需要确保响应框架在客户端断开时会关闭 `export_stream()`，以及数据库驱动在取消期间能够完成游标和事务清理。不要吞掉取消异常。\n\n### 5. 根据结果判断责任归属\n\n| 实验结果 | 优先排查方向 |\n|---|---|\n| B 卡住，C 正常，E 的内部生成器也不退出 | Jinja 内部关闭或模板调用方式 |\n| B、C 都卡住 | 应用数据库清理、响应取消传递或连接池 |\n| B 卡住，C 正常，D 正常 | 模板与业务生成器之间的显式关闭责任 |\n| Jinja 内部生成器已退出，数据库生成器未退出 | 应用的数据源生命周期管理 |\n| 数据库生成器已退出，但连接仍未归还 | 游标、事务、驱动或连接池清理 |\n| 外层响应生成器根本没有退出 | Web 框架的断开检测和取消传递 |\n\n**验收标准：** 连续取消后连接能够及时重新借出，第二次导出不因上一次取消而等待；完整下载仍正常，且整个过程不依赖垃圾回收来释放连接。\n\n## 三、GitHub 历史依据\n\n同一个 PR 涉及三个不同的反馈，不能把它们全部理解为数据库连接泄漏修复。\n\n| 原始反馈 | 问题内容 | PR #1960 的声明 |\n|---|---|---|\n| [#1956](https://github.com/pallets/jinja/issues/1956) | `Template.generate_async` 没有正确关闭内部 `root_render_func` | 明确修复，**与你们最吻合** |\n| [#1955](https://github.com/pallets/jinja/issues/1955) | `generate_async` 返回类型注解不支持 `.aclose()` | 明确修复，属于类型声明问题 |\n| [#1953](https://github.com/pallets/jinja/issues/1953) | 模板使用的异步生成器缺少显式关闭手段 | 仅声明有所帮助，不是完整修复承诺 |\n\n### 提交与版本对照\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|未知|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)（按截止日期推算）|未知（预计已含）\n[pallets/jinja](https://github.com/pallets/jinja)|[#1955](https://github.com/pallets/jinja/issues/1955)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|未知|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)（按截止日期推算）|未知（预计已含）\n[pallets/jinja](https://github.com/pallets/jinja)|[#1953](https://github.com/pallets/jinja/issues/1953)（部分改进）|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|未知|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)（按截止日期推算）|未知（预计已含）\n\n**核验边界：** 已通过 GitHub 历史档案确认三个 Issue 的内容、PR 的修复声明、完整提交哈希及同次变更文件。该提交位于 `3.1.4` 至 `3.1.6` 的版本差集内。五次工具额度已用完，未完成更细的稳定标签包含关系查询，也没有实际执行预发回归或修改生产镜像。\n\n**最建议先做 B、C 两组对照。** 如果绕过 Jinja 后连续取消仍然占着唯一连接，就应优先查应用自己的数据库清理链路，而不是把希望寄托在升级模板引擎上。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 53.04,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1655128cfc"
+       ],
+       "kind": "commit",
+       "repo": "pallets/jinja"
+      },
+      "size": 472
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1960"
+       ],
+       "kind": "pr",
+       "repo": "pallets/jinja"
+      },
+      "size": 796
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1956",
+        "1955",
+        "1953"
+       ],
+       "kind": "issue",
+       "repo": "pallets/jinja"
+      },
+      "size": 2953
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     5074,
+     6441,
+     6834,
+     7263,
+     7611,
+     8827
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 8,
+    "q": "文档站的示例插件为什么会收到乱序指令？请查 Python-Markdown 对嵌套块的处理历史。新网页环境还需要回移补丁吗？设备手册别跟着改。",
+    "a": "**新网页环境不需要回移补丁，设备手册的依赖保持不变。**\n\n### 一、为什么插件会收到乱序指令？\n\n你们遇到的现象与 Python-Markdown 的 `md_in_html` 扩展历史问题高度吻合。\n\n旧实现处理带 `markdown` 属性的嵌套 HTML 块时，内部内容的处理顺序可能与源码顺序不一致。对于依赖开始、结束指令维护状态的插件，就可能出现外层尚未初始化，内层结束指令却已经到达的情况。\n\nPython-Markdown 在 [PR #1503](https://github.com/Python-Markdown/markdown/pull/1503) 中调整了处理方式：\n\n- 将嵌套 HTML 内容展开为占位符。\n- 解析器按源码顺序遇到占位符时，再展开并处理对应内容。\n- 在真实父元素下处理内容，而不是使用临时的虚拟父元素，使插件能够获得正确的上下文。\n\n该改动从 **`3.8`** 开始发布。\n\n| 环境 | 版本依据 | 处理建议 |\n|---|---|---|\n| 新网页生产环境 | 2025-06-30 截止的最高稳定版 `3.8.2` | 已包含修复，无需回移 |\n| 旧网页环境 | 2024-06-30 截止的最高稳定版 `3.6` | 不包含修复，可作为隔离复现对照 |\n| 设备离线手册 | 原有构建环境，具体标签未知 | 保持冻结，不升级、不打补丁 |\n\n目前能够确认的是上游修复机制与故障特征吻合，尚未通过你们的插件实测确认根因。\n\n### 二、具体回归步骤\n\n#### 1. 准备嵌套示例\n\n保留现有示例插件，启用 `md_in_html`，建立一个最小测试文件：\n\n```markdown\n<div markdown=\"1\">\n\n[开始:外层]\n\n外层示例正文。\n\n<div markdown=\"1\">\n\n[开始:内层]\n\n内层提示框及代码示例。\n\n[结束:内层]\n\n</div>\n\n[结束:外层]\n\n</div>\n```\n\n其中方括号内是示意指令，实际测试时替换为现有插件的真实指令语法。\n\n再准备一个无嵌套的对照文件，以及一个来自旧主题的三层嵌套真实案例。\n\n#### 2. 记录插件调用顺序\n\n在插件开始和结束指令的处理入口增加临时诊断日志，记录调用序号、指令类型、示例编号及当前嵌套深度。\n\n正确的调用顺序应为：\n\n```text\n1  开始:外层\n2  开始:内层\n3  结束:内层\n4  结束:外层\n```\n\n验收时要求每个开始指令都有对应的结束指令，不能提前结束、重复触发或遗漏，最终嵌套栈必须为空。\n\n#### 3. 分环境执行\n\n| 测试环境 | 操作 | 验收目的 |\n|---|---|---|\n| 隔离旧版对照环境 `3.6` | 使用相同插件和嵌套样例 | 尝试复现历史乱序问题 |\n| 新网页环境 `3.8.2` | 使用相同输入及插件配置渲染 | 验证指令恢复源码顺序 |\n| 设备原有构建环境 | 不改依赖，使用相同输入重建 | 确认设备渲染结果没有因网页调整而改变 |\n\n#### 4. 检查最终产物\n\n除回调顺序外，还应检查：\n\n- 外层示例框与内层提示框的 HTML 层级正确。\n- 多层代码示例没有丢失、重复或移动。\n- 示例间跳转及“下一步”按钮能够定位正确目标。\n- 无嵌套示例的行为没有退化。\n- 网页与设备手册分别保留渲染结果，不互相覆盖。\n\n建议分别保存为：\n\n```text\nregression/\n├── input/nested-example.md\n├── web-3.8.2/output.html\n├── web-3.8.2/callbacks.log\n├── device-original/output.html\n└── device-original/callbacks.log\n```\n\n如果 `3.8.2` 仍然出现乱序，应继续检查插件自身的状态管理和扩展注册顺序，而不是重复回移已包含的补丁。\n\n### 三、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[Python-Markdown/markdown](https://github.com/Python-Markdown/markdown)|未知|[#1503](https://github.com/Python-Markdown/markdown/pull/1503)|[f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)|[markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/inlinepatterns.py)|[tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/tests/test_syntax/extensions/test_md_in_html.py)|[3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8)|[3.8.2](https://github.com/Python-Markdown/markdown/releases/tag/3.8.2)|是\n\n**关键原文：** [PR #1503](https://github.com/Python-Markdown/markdown/pull/1503) 明确说明：\n\n> The placeholders are expanded once the parser reaches them in a linear fashion.\n\n即解析器在线性处理过程中遇到占位符时才将其展开。这正是依赖原文顺序的插件所需要的行为。\n\n**原始问题核验边界：** 该 PR 引用了 [#1074](https://github.com/Python-Markdown/markdown/issues/1074)、[#1075](https://github.com/Python-Markdown/markdown/issues/1075) 和 [#1502](https://github.com/Python-Markdown/markdown/issues/1502)。在五次工具调用限制内，未能进一步读取这些工单正文、区分最相关的原始报告与其他关联项，因此未将引用直接认定为原始 Issue。\n\n已核实 `3.7` 尚不包含该提交，`3.8`、`3.8.1`、`3.8.2` 均已包含。上述版本结论来自 Git 标签包含关系，而非仅根据 PR 的合入时间推测。\n\n**最终建议：网页只做回归验收，不回移补丁；设备手册继续使用原有依赖。** 本次未实际执行渲染测试，也未修改任何生产或设备环境。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 46.57,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "9980cb5b27",
+        "820721485c",
+        "f2b9fd10f1",
+        "f2ae4e4a45",
+        "4260e7b4e6",
+        "d1ed480d47"
+       ],
+       "kind": "commit",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 2284
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1503"
+       ],
+       "kind": "pr",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 1029
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "f2ae4e4a453ba621a141ace7f1603c3a057fade2"
+       ],
+       "kind": "contains",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 367
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     5201,
+     6581,
+     7846,
+     8896,
+     9238,
+     9761
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 9,
+    "q": "从 Babel 的 GitHub 记录查一下澳洲校区跨年周编号为什么会错，维护者拿什么核对了预期？请判断排课后台是否已有这次修复，别把倒计时的版本算进来。",
+    "a": "**结论：澳洲校区排课后台尚未包含这次修复。问题出在 Babel 的跨年周编号计算，而非课程时间或时区。**\n\n- **故障原因：** 旧版 Babel 在跨年边界处理周所属年份和周编号时存在错误，没有正确协调日历年份与本地化周规则，可能出现“2023 年的第一周”这种错误组合。\n- **上游修复：** [PR #1179](https://github.com/python-babel/babel/pull/1179) 修正了 `Y`（周所属年份）、`w`（年内周编号）、`W`（月内周编号）的格式化逻辑。\n- **预期依据：** PR 作者明确说明，使用 **PyICU** 核对了新增周编号测试用例的预期结果。\n- **生产版本：** 排课后台独立按 **2024-12-31** 截止计算，最高稳定版为 `v2.16.0`，不包含修复。首个包含修复的稳定版为 `v2.17.0`。不使用倒计时服务的版本基线。\n\n### 一、具体回归步骤\n\n**1. 只在排课后台生成两份对照课表。**\n\n| 环境 | Babel 版本 | 操作 |\n|---|---|---|\n| 生产排课后台 | `v2.16.0` | 保持不变 |\n| 后台旧版对照实例 | `v2.16.0` | 生成原始课表 |\n| 后台新版验证实例 | `v2.17.0` | 生成修复后课表 |\n| 老师端、倒计时服务 | 各自原版本 | 不升级、不切流 |\n\n**2. 覆盖元旦前后各七天。**\n\n使用相同的当地日期和 `en_AU` 区域设置，在两个对照实例分别运行：\n\n```python\nfrom datetime import date, timedelta\nfrom babel.dates import format_date\n\nnew_year = date(2024, 1, 1)\n\nfor offset in range(-7, 8):\n    day = new_year + timedelta(days=offset)\n    print(\n        day,\n        format_date(day, \"yyyy-MM-dd\", locale=\"en_AU\"),\n        format_date(day, \"YYYY-'W'ww\", locale=\"en_AU\"),\n        format_date(day, \"W\", locale=\"en_AU\"),\n    )\n```\n\n测试范围为 `2023-12-25` 至 `2024-01-08`，包含元旦当天，共15天。\n\n**3. 按以下标准验收。**\n\n| 回归项目 | 验收标准 |\n|---|---|\n| 2023-12-31 | 重点核对周所属年份和周编号，不再错误显示为2023年第1周 |\n| 元旦前后连续日期 | 同一自然周内的周标签一致，跨周时正确切换 |\n| 周所属年份 `Y` | 与相同区域设置下的 PyICU 结果逐日一致 |\n| 年内周编号 `w`、月内周编号 `W` | 与 PyICU 对照结果一致 |\n| 日历年份 `y` | 保留真实日历年份，满足财务按月核对 |\n| 课程数据 | 课程日期、时间、数量、课程 ID 均不改变 |\n| 老师端 | 实际看到的课表保持原样 |\n\n**特别注意大小写：** 排课周分组使用 `YYYY-'W'ww`，财务日期保留 `yyyy-MM-dd`。不能将两种年份混用，也不要通过切换到 `en_US` 掩盖问题。\n\n### 二、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531f/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531f/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|否\n\n### 三、上游核验说明\n\n[PR #1179](https://github.com/python-babel/babel/pull/1179) 正文明确写道：\n\n> Fix #1133.\n>\n> I confirmed the added test cases for week-numbering are correct using PyICU library.\n\n即明确声明修复 #1133，并使用 PyICU 验证新增测试的正确性。\n\nGit 历史也确认提交 `363ad7531f` 位于 [`v2.16.0...v2.17.0`](https://github.com/python-babel/babel/compare/v2.16.0...v2.17.0) 的版本差集内。\n\n**目前已完成上游提交、测试路径和排课版本差异核查。尚未实际生成两份对照课表，也未升级生产环境。** 原始 Issue 正文未独立读取，具体逐日预期值仍应以 PyICU 对照验证为准。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "git_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 35.38,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "363ad7531f",
+        "6bbdc0e8e9",
+        "967f5d1383",
+        "e956b28b68",
+        "ea84d9d5f0",
+        "d4069ee0d6"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 1669
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1179"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 384
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     5932,
+     7585,
+     8237,
+     9146,
+     9361,
+     10072
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 10,
+    "q": "帮我查 Babel 的跨年周编号问题从反馈到合入的过程，核对周报容器的稳定版。现在应该先申请升级，还是先排查缓存和格式串？说明判断依据。",
+    "a": "## 一、结论：先排查缓存和格式串，暂不申请升级\n\n澳洲分公司的跨年周报问题，与 Babel 历史上的 [Issue #1133](https://github.com/python-babel/babel/issues/1133) 所对应的修复方向吻合。\n\n但**周报生产容器按你给的截止日期推算，已经包含这次修复**。\n\n| 核对项 | 结果 |\n|---|---|\n| 周报区域设置 | `en_AU` |\n| 独立周报容器依赖截止日期 | 2025-03-31 |\n| 截止日期最高稳定标签 | `v2.17.0` |\n| 首个包含修复的稳定标签 | `v2.17.0` |\n| 是否已包含修复提交 | **是** |\n| 当前建议 | 先排查旧缓存、格式串和汇总分组逻辑 |\n\n上述版本是根据生产容器构建日期和稳定标签核对得出的，不是试验环境版本，也不是容器内现场读取的安装版本。\n\n### 为什么格式串值得优先排查？\n\nBabel 中几个看起来相似的日期格式符，实际上含义不同：\n\n| 格式符 | 含义 | 周报用途 |\n|---|---|---|\n| `y` | 自然年 | 月份账本使用 |\n| `Y` | 周所属年份 | 周报使用 |\n| `w` | 年内周编号 | 周报使用 |\n| `W` | 月内周编号 | 不用于年度周报 |\n\n如果当前周报使用 `yyyy-ww`，就可能把**自然年与周编号错误地组合**，即使 Babel 已经升级，也仍有可能在跨年时发生错误归类。\n\n建议周报使用：\n\n```python\nformat_date(day, \"YYYY-'W'ww\", locale=\"en_AU\")\n```\n\n月份账本继续使用：\n\n```python\nformat_date(day, \"yyyy-MM\", locale=\"en_AU\")\n```\n\n两套口径应当分开，不要手写跨年偏移量，也不要直接用 ISO 周规则替代澳洲区域规则。\n\n## 二、具体回归步骤\n\n### 1. 只读确认生产容器版本\n\n在周报容器内执行：\n\n```bash\npython -c \"import babel; print(babel.__version__)\"\n```\n\n预期为 `2.17.0`。\n\n如果实际版本低于 `2.17.0`，再考虑申请依赖升级。不要拿金额导入服务或报销单导出服务的版本代替周报容器版本。\n\n### 2. 绕过缓存，直接验证 Babel\n\n在与生产依赖一致的隔离副本中运行：\n\n```python\nfrom datetime import date, timedelta\nfrom babel import Locale\nfrom babel.dates import format_date\nimport babel\n\nlocale = \"en_AU\"\nloc = Locale.parse(locale)\n\nprint(\"Babel:\", babel.__version__)\nprint(\"每周起始日:\", loc.first_week_day)\nprint(\"首周最少天数:\", loc.min_week_days)\n\nstart = date(2023, 12, 25)\n\nfor offset in range(14):\n    day = start + timedelta(days=offset)\n\n    print(\n        day.isoformat(),\n        \"自然年:\", format_date(day, \"yyyy\", locale=locale),\n        \"周年份:\", format_date(day, \"YYYY\", locale=locale),\n        \"周编号:\", format_date(day, \"ww\", locale=locale),\n        \"旧格式:\", format_date(day, \"yyyy-ww\", locale=locale),\n        \"周报格式:\", format_date(day, \"YYYY-'W'ww\", locale=locale),\n        \"月份:\", format_date(day, \"yyyy-MM\", locale=locale),\n    )\n```\n\n重点检查以下日期：\n\n| 日期 | 验证目的 |\n|---|---|\n| 2023-12-25 至 2023-12-29 | 年底正常日期基线 |\n| 2023-12-30 | 跨年边界前对照 |\n| **2023-12-31** | 你们实际故障样本 |\n| 2024-01-01 | 元旦边界 |\n| 2024-01-02 至 2024-01-07 | 新年首周及后续边界 |\n\n**周编号和周所属年份必须分别核对**，不能只看最终标题是否符合预期。建议使用相同 `en_AU` 区域设置的 ICU 结果作为独立对照，这也与上游 PR 的验证方法一致。\n\n### 3. 对旧缓存和重新计算结果做对照\n\n根据财务已经允许清理旧缓存、重算副本的范围，建议分四组验证：\n\n| 组别 | 缓存 | 格式串 | 目的 |\n|---|---|---|---|\n| A | 原有缓存 | 当前格式串 | 复现现有错误 |\n| B | 绕过缓存 | 当前格式串 | 判断旧缓存是否造成错误 |\n| C | 绕过缓存 | `YYYY-'W'ww` | 判断是否为格式串问题 |\n| D | 新建独立缓存 | `YYYY-'W'ww` | 验证重新汇总及缓存读取是否一致 |\n\n重算结果单独保存，保留原始账本，不覆盖历史财务记录。除了周报标题，还要检查实际用于数据库汇总和缓存索引的分组键。\n\n### 4. 根据结果决定下一步\n\n| 回归结果 | 判断与处理 |\n|---|---|\n| A 错误，B 正确 | 旧缓存问题，优先重建周报缓存 |\n| B 错误，C 正确 | 格式串问题，申请修正周报格式及分组键 |\n| C 正确，D 错误 | 缓存键或缓存写入逻辑问题 |\n| Babel 直接计算正确，但业务汇总错误 | 检查数据库分组、日期转换和汇总逻辑 |\n| 实际版本低于 `2.17.0` | 申请升级，在隔离副本验证 |\n| 实际为 `2.17.0`，直接计算仍与同区域 ICU 不一致 | 保留最小复现，调查是否存在未覆盖的上游问题 |\n\n验收时还应确认：\n\n- 年底费用没有被错误归入同一自然年的年初。\n- 同一周内的日期使用一致的周所属年份和周编号。\n- 月份账本仍按自然年月统计。\n- 重算前后费用总额、记录数量不变。\n- 原始账本不发生修改。\n\n## 三、GitHub 历史依据\n\n### 从反馈到合入\n\n1. **原始反馈：[Issue #1133](https://github.com/python-babel/babel/issues/1133)**  \n   通过后续修复 PR 的明确关联定位到该反馈。此次未单独取得 Issue 正文，因此不将未经核实的原始复现细节当成既定事实。\n\n2. **修复方案：[PR #1179](https://github.com/python-babel/babel/pull/1179)**  \n   标题为 `Fix dates formatting Y, w and W symbols for week-numbering`，明确声明 `Fix #1133`，同时修复周所属年份、年内周编号和月内周编号的日期格式化问题。\n\n   PR 作者还明确说明，新增的周编号测试用例使用了 PyICU 验证。\n\n3. **实际合入：[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)**  \n   同一次提交修改了日期格式化实现和对应日期测试文件。\n\n4. **稳定版本包含关系**  \n   Git 历史档案确认，[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0) 尚未包含该提交，[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0) 首次包含该提交。\n\n### 提交与版本对照表\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531f/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531f/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.17.0](https://github.com/python-babel/babel/tree/v2.17.0)（周报生产容器，按截止日期推算）|**是**\n\n本次 `Y`、`w`、`W` 的修复属于同一个 PR、同一次提交，因此合并为一行，不拆成三个独立改动。\n\n**最终建议：暂不提交升级申请。** 先确认实际安装版本，再对 `2023-12-31` 做无缓存直接计算，检查 `yyyy` 与 `YYYY` 的使用位置，最后重算独立周报副本。当前已有充分的 Git 历史依据说明，按构建日期选取的生产稳定版已经具备上游修复，但还没有证据证明当前业务故障已经消失。\n\n以上历史及标签包含关系已核验；尚未实际执行容器回归、清理缓存、重算账本或修改生产依赖。",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 48.64,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "363ad7531f",
+        "6bbdc0e8e9",
+        "967f5d1383",
+        "e956b28b68",
+        "ea84d9d5f0",
+        "d4069ee0d6",
+        "c2e6c6e538",
+        "1747d2230a"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 2239
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1179"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 384
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "363ad7531fb5dcdc3e9844573592b0b44afb914b"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 275
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     7672,
+     9406,
+     10164,
+     11302,
+     11517,
+     11991
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 11,
+    "q": "帮我查 Babel 的 GitHub 讨论，为什么带修饰符的地区标识能通过初始化却找不到数据？维护者怎么兼顾保留标识和回退到基础地区？现在的地区服务包含这项变更吗？",
+    "a": "**现有地区服务支持保留修饰符，但尚不支持正确的数据回退。建议将服务端 Babel 升级到至少 `v2.16.0`，无需修改设备固件。**\n\n## 一、为什么初始化成功，读取数据却失败？\n\n这是 Babel 分两次改进同一功能所产生的问题。\n\n- **第一次改进（`v2.12.0`）：保留修饰符。** Babel 不再丢弃 `@mod`，而是将它保存在 `Locale` 对象中，并在转换为字符串时保留完整标识。\n- **遗留问题：** 地区对象初始化与实际加载本地化数据是两个阶段。`ja_JP@mod` 可以通过初始化，但后续读取日期格式、语言名称等数据时，仍可能尝试加载不存在的带修饰符的数据文件。\n- **第二次修复（`v2.16.0`）：数据回退。** 优先使用带修饰符的数据；如果不存在，则使用去掉修饰符后的基础地区数据，同时保留原地区对象的完整标识。\n\n修复后的预期行为如下：\n\n| 项目 | 结果 |\n|---|---|\n| 设备传入标识 | `ja_JP@mod` |\n| 地区对象字符串表示 | `ja_JP@mod` |\n| 修饰符属性 | `mod` |\n| 实际使用的数据（无专用数据时） | `ja_JP` |\n| 基础地区也不存在 | 报错，不静默切换到英语 |\n\n**维护者的解决思路是将地区标识与数据查找标识分开，而不是直接截断用户输入。**\n\n### 现有地区服务是否包含修复？\n\n按你们地区选择服务的独立依赖截止日期 **2024-06-30**，当时版本号最高的稳定版是 `v2.15.0`。\n\n| 环境 | Babel 标签 | 保留修饰符 | 数据回退 |\n|---|---|---|---|\n| 生产地区服务 | `v2.15.0` | 是 | **否** |\n| 建议的隔离试验环境 | `v2.16.0` | 是 | 是 |\n\n因此，你们遇到的日语地区故障与上游已修复的问题高度吻合。\n\n## 二、具体回归步骤\n\n### 1. 分别准备基线和候选环境\n\n在隔离环境分别安装生产基线 `v2.15.0` 和候选版本 `v2.16.0`，使用相同输入进行对照，不修改生产依赖和设备固件。\n\n### 2. 分开验证初始化与实际数据读取\n\n在两个环境分别运行：\n\n```python\nfrom babel import Locale\nfrom babel.dates import get_date_format\n\nbase = Locale.parse(\"ja_JP\")\nlocale = Locale.parse(\"ja_JP@mod\")\n\n# 第一阶段：验证地区标识\nassert str(locale) == \"ja_JP@mod\"\nassert locale.modifier == \"mod\"\n\nprint(\"地区初始化成功：\", locale)\n\n# 第二阶段：触发实际数据加载\nassert str(get_date_format(\"short\", locale=locale)) == str(\n    get_date_format(\"short\", locale=base)\n)\n\nassert locale.languages[\"ja\"] == base.languages[\"ja\"]\n\n# 第三阶段：确认数据回退没有破坏原始标识\nassert str(locale) == \"ja_JP@mod\"\nassert locale.modifier == \"mod\"\n\nprint(\"数据读取及标识保留验证通过\")\n```\n\n生产基线重点观察是否在第二阶段失败，候选版本则应全部通过。\n\n### 3. 验证基础地区不存在的情况\n\n```python\nfrom babel import Locale, UnknownLocaleError\n\ntry:\n    locale = Locale.parse(\"zz_ZZ@mod\")\n    print(locale.languages[\"ja\"])\nexcept UnknownLocaleError:\n    print(\"通过：未知地区被正确拒绝\")\nelse:\n    raise AssertionError(\"未知地区不应被静默接受\")\n```\n\n### 4. 验收清单\n\n| 测试场景 | 输入 | 候选版本预期结果 |\n|---|---|---|\n| 普通日语地区 | `ja_JP` | 日期格式、语言名称正常 |\n| 带修饰符，基础数据存在 | `ja_JP@mod` | 保留完整标识，读取日语数据 |\n| 不同自定义修饰符 | `ja_JP@vendor` | 保留对应修饰符，读取日语数据 |\n| 基础地区不存在 | `zz_ZZ@mod` | 明确拒绝，不回退到英语 |\n| 未知普通地区 | `zz_ZZ` | 明确拒绝 |\n| 数据读取后的标识 | `ja_JP@mod` | 仍为 `ja_JP@mod`，未被截断 |\n| 服务端接口联调 | 设备实际提交的地区参数 | 页面正常显示日期及语言名称，保留设备原始参数 |\n\n建议分别记录初始化结果、数据读取结果和最终地区标识，避免只验证 `Locale.parse()` 成功就判定修复通过。\n\n## 三、GitHub 依据\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#946](https://github.com/python-babel/babel/issues/946)|[#947](https://github.com/python-babel/babel/pull/947)|[d019ed198d](https://github.com/python-babel/babel/commit/d019ed198d90c5dee2b5dd5f39ffa922263f50e4)|[babel/core.py](https://github.com/python-babel/babel/blob/d019ed198d90c5dee2b5dd5f39ffa922263f50e4/babel/core.py)|[tests/test_core.py](https://github.com/python-babel/babel/blob/d019ed198d90c5dee2b5dd5f39ffa922263f50e4/tests/test_core.py)|[v2.12.0](https://github.com/python-babel/babel/releases/tag/v2.12.0)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|是\n[python-babel/babel](https://github.com/python-babel/babel)|[#1089](https://github.com/python-babel/babel/issues/1089)|[#1104](https://github.com/python-babel/babel/pull/1104)|[42d793cb44](https://github.com/python-babel/babel/commit/42d793cb4408a296e5618e1bce8d176fc588ce57)|[babel/core.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/babel/core.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/tests/test_dates.py)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|否\n\n### 四、维护者讨论中的关键证据\n\n**1. 为什么要保留修饰符？**\n\n[PR #947 — Keep @modifiers when parsing locales](https://github.com/python-babel/babel/pull/947) 引用了 GNU gettext 对修饰符的定义，并明确说明：\n\n> Wherein Babel previously would discard these, this patch stores the modifier information in the `Locale` objects, handling string representation accordingly.\n\n即以前 Babel 会丢弃这些信息，改动后将其保存在 `Locale` 对象中，并相应处理字符串表示。\n\n该 PR 明确标注 `Resolves: #946`。\n\n**2. 为什么后来又要增加数据回退？**\n\n[PR #1104 — Allow falling back to modifier-less locale data](https://github.com/python-babel/babel/pull/1104) 直接给出了与你们相同的日语示例：\n\n> IOW, e.g. the data loaded by `ja_JP@mod` is `ja_JP` in the absence of data that would have the modifier present. We currently have no locale files that would have modifiers.\n\n即没有带修饰符的专用数据时，`ja_JP@mod` 应加载 `ja_JP` 的数据。维护者还指出，当时 Babel 并没有带修饰符的地区数据文件。\n\n该 PR 明确标注：\n\n> Fixes #1089.  \n> Follows up on #947.\n\n这也证实了两次改动的关系：**#947 解决标识保留问题，#1104 才解决实际数据加载问题。**\n\n---\n\n**核验边界：** 已通过 GitHub 档案核实两个 PR 的正文、关联 Issue、实现提交、共同变更的测试文件及稳定标签包含关系。受五次工具调用限制，未单独读取原始 Issue 全文及测试函数正文。上述回归步骤尚未实际执行，生产服务也尚未升级。\n\n**最终建议：仅升级服务端地区组件，在隔离环境完成回归后再部署；保留设备传入的完整标识，不修改设备固件，也不与 PO 空语言头问题合并处理。**",
+    "calls": [
+     "file_read",
+     "git_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 48.29,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "aee6d698b5",
+        "d019ed198d",
+        "8bbaa65826",
+        "75486c9bf3",
+        "aca7663728",
+        "a45e25e312",
+        "08af5e2bab",
+        "42d793cb44"
+       ],
+       "kind": "commit",
+       "repo": "python-babel/babel"
+      },
+      "size": 2950
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "947",
+        "1104"
+       ],
+       "kind": "pr",
+       "repo": "python-babel/babel"
+      },
+      "size": 1465
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "d019ed198d",
+        "42d793cb44"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 657
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     6964,
+     8680,
+     11250,
+     12558,
+     13070,
+     13756
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 12,
+    "q": "开课前请合并复盘退出后仍取题、折叠练习乱序、巴西倒计时空白和澳洲跨年周错位。逐项查清 GitHub 依据和各自当前基线，把已经换过镜像、只能做对照和还没验证的部分分开，给我一套不动学生生产环境的执行顺序。",
+    "a": "# 公开课前故障合并复盘\n\n**结论：四项问题均有对应的上游改动，但按各服务当前基线，只有巴西倒计时已经包含对应修复。** 直播和折叠练习优先验证，倒计时不再升级，澳洲排课只做后台对照。学生生产环境全程冻结。\n\n## 一、当前状态与故障原因\n\n| 问题 | 上游原因 | 当前基线 | 实际进展 | 现场结论 |\n|---|---|---|---|---|\n| 退出后仍取题 | Jinja 提前退出时未正确关闭内层异步生成器 | 2024-10-31，`3.1.4`，未含修复 | 试验镜像已换一次，具体版本未知；只测过正常结束 | 待验证 |\n| 折叠练习乱序 | Python-Markdown 嵌套 HTML 的解析顺序与源码顺序不一致 | 2024-12-31，`3.7`，未含修复 | 允许教师独立预览，未确认已换库 | 待验证 |\n| 巴西倒计时空白 | Babel 缺少最窄格式时未正确回退到短格式 | 2024-06-30，`v2.15.0`，已含修复 | **倒计时服务已换镜像**，只收集对照结果 | 待验证 |\n| 澳洲跨年周错位 | Babel 跨年周所属年份和周编号计算错误 | 2024-12-31，`v2.16.0`，未含修复 | 未随倒计时升级，已补样本，只允许后台对照 | 待验证 |\n\n需要特别区分：\n\n- **换过镜像不等于验收通过。** 直播试验镜像版本未知，倒计时虽然包含修复，但手机显示结果尚未确认。\n- **上游修复不等于业务故障完全解决。** 尤其是 Jinja，还要确认业务题库生成器及旧题请求确实停止。\n- 两个 Babel 服务独立计算版本，不能共用镜像或升级计划。\n\n## 二、开课前执行顺序\n\n建议按对课堂的影响排序，前两项优先完成。\n\n### P0-1：直播断流与连续切课（约60分钟）\n\n**仅在直播专用试验环境执行，禁止推送生产。**\n\n1. 先记录已更换试验镜像中的 Jinja 实际版本，与生产 `3.1.4` 对照。首个包含修复的版本为 `3.1.5`；若试验版未包含，可在独立试验副本使用 `3.1.6`。\n2. 模拟慢网，学生只看第一页就按返回键。\n3. 连续进入、退出和切换课程至少10次，观察后台取题任务是否累积。\n4. 老师切换下一题，检查旧题请求停止情况，新旧题使用独立计数器。\n5. 完整播放一次作为正常结束对照。\n\n建议统一记录：\n\n| 场景 | 退出时间 | 退出后新增取题请求数 | 内层生成器退出时间 | 清理警告 | 结果 |\n|---|---|---|---|---|---|\n| 慢网首屏返回 | 待记录 | 待记录 | 待记录 | 待记录 | 待验证 |\n| 连续切课 | 待记录 | 待记录 | 待记录 | 待记录 | 待验证 |\n| 老师切题 | 待记录 | 待记录 | 待记录 | 待记录 | 待验证 |\n| 正常结束 | 待记录 | 待记录 | 待记录 | 待记录 | 待验证 |\n\n**通过标准：** 断流后不再发起新的旧题请求，内部生成器执行清理，无未关闭警告，无后台任务累积。继续异步按需取题，不改同步，不预加载整节课。\n\n### P0-2：教师网页预览与双层折叠（约45分钟）\n\n**从旧网页镜像启动教师专用副本，不开放学生访问。**\n\n- 对照组：Python-Markdown `3.7`。\n- 验证组：Python-Markdown `3.8.2`，首个包含修复的版本是 `3.8`。\n- 仅使用公开课样稿，不读取学生答题数据。\n\n依次验证：\n\n1. 不折叠、单层折叠、双层折叠。\n2. 在练习区嵌套 `<div>`、`<p>`、提示框和代码块。\n3. 检查扩展事件日志，双层练习必须符合：\n\n   `外层开始 → 内层开始 → 内层结束 → 外层结束`\n\n4. 对照渲染后的 DOM，检查分组、提示框、代码块内容及显示顺序、展开收起功能。\n5. 确认 Markdown 源文件没有变化，没有入库预展开 HTML。\n\n**通过标准：** 无结束标记抢先、无串题、无内容遗漏，原 HTML 结构和交互保留。\n\n直播与预览可以共用公开课样稿，但必须使用独立升级开关。预览失败只回滚预览副本，**不得重启直播生产服务**。\n\n### P1-3：巴西倒计时现有镜像验收（约20分钟）\n\n**已经换过镜像，不再升级。**\n\n当前基线已经从2023年底的 `v2.14.0` 变为2024年6月底的 `v2.15.0`，后者包含修复。\n\n使用现有服务结果和旧版留存结果或离线副本对照：\n\n| 测试条件 | 预期 |\n|---|---|\n| `pt_BR`，60秒、3600秒，`narrow` | 一分钟、一小时均非空 |\n| `pt_BR`，120秒、7200秒 | 复数形式正常 |\n| `narrow` 缺少对应格式 | 回退到本地化 `short` |\n| `add_direction=False` | 不出现“以后”等方向词 |\n| 手机窄屏 | 不缩小字号、不截断、不使用英文兜底 |\n| `en_US` 对照 | 原有正常显示不退化 |\n| 教室电视 `long` | 保留完整葡语格式，不改变电视配置 |\n\n**通过标准：** 手机上的实际倒计时文字非空、正确且可读，电视端保持原样。\n\n### P1-4：澳洲排课后台双份课表对照（约30分钟）\n\n**仅生成对照课表，不改变正式排课及老师端显示。**\n\n1. 使用相同课程数据，分别用 `v2.16.0` 与隔离的 `v2.17.0` 生成两份后台课表。\n2. 固定 `en_AU` 和当地日期，不修改时区、不切换到 `en_US`。\n3. 覆盖 `2023-12-25` 至 `2024-01-08`，共15天，重点核对已补充的 `2023-12-31` 样本。\n4. 使用 **PyICU** 核对预期。这也是上游 PR 作者验证新增周编号测试用例使用的工具。\n5. 分别比较以下字段：\n\n| 字段 | 含义 | 验收要求 |\n|---|---|---|\n| `Y` | 周所属年份 | 与 PyICU 一致 |\n| `w` | 年内周编号 | 跨年分组正确 |\n| `W` | 月内周编号 | 与 PyICU 一致 |\n| `y` | 日历年份 | 保留真实年份，供财务核对 |\n| 课程 ID、日期、时间、数量 | 原始课程数据 | 新旧课表完全一致 |\n\n保留新旧课表和逐行差异，提交教务确认。**教务确认前不修改正式排课。**\n\n---\n\n## 三、GitHub 依据\n\n以下按各服务独立截止日期选择版本号最高的稳定标签，保留 Git 标签原名。已核对四个提交的稳定标签包含关系。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|[3.1.5](https://github.com/pallets/jinja/releases/tag/3.1.5)|[3.1.4](https://github.com/pallets/jinja/releases/tag/3.1.4)|否\n[Python-Markdown/markdown](https://github.com/Python-Markdown/markdown)|[#1502](https://github.com/Python-Markdown/markdown/issues/1502)|[#1503](https://github.com/Python-Markdown/markdown/pull/1503)|[f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)|[markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/markdown/inlinepatterns.py)|[tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a45/tests/test_syntax/extensions/test_md_in_html.py)|[3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8)|[3.7](https://github.com/Python-Markdown/markdown/releases/tag/3.7)|否\n[python-babel/babel](https://github.com/python-babel/babel)|[#892](https://github.com/python-babel/babel/issues/892)|[#1075](https://github.com/python-babel/babel/pull/1075)|[c2e6c6e538](https://github.com/python-babel/babel/commit/c2e6c6e538418f4c195275c1afff831c4706c2e1)|[babel/dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/c2e6c6e538/tests/test_dates.py)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|是\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531f/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531f/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/releases/tag/v2.17.0)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|否\n\n### 上游改动与现场问题的对应关系\n\n- **Jinja #1960：** 补齐异步生成器显式 `aclose()` 清理逻辑，并增加异步回归测试。明确修复 #1956；对于更广泛的 [#1953](https://github.com/pallets/jinja/issues/1953) 仅属于部分改善，不能据此认定业务题库生成器一定自动关闭。\n- **Python-Markdown #1503：** 将嵌套 HTML 转换为占位符，按文档顺序展开，在真实父元素下解析内容。对应 #1502 中开始与结束标记倒序的复现，不需要删除原有 HTML 容器。\n- **Babel #1075：** 明确修复 #892，补充时长格式从 `narrow` 向 `short` 的回退逻辑，不是要求改用英文翻译。\n- **Babel #1179：** 明确修复 #1133，调整 `Y`、`w`、`W` 的格式化逻辑。PR 作者原文为：\n\n  > I confirmed the added test cases for week-numbering are correct using PyICU library.\n\n---\n\n## 四、开课前放行边界\n\n| 项目 | 本次允许操作 | 明确禁止 |\n|---|---|---|\n| 直播 | 专用试验环境断流回归 | 推送生产、同步取题、整课预加载 |\n| 折叠练习 | 教师独立预览副本 | 开放学生访问、修改原稿、重启直播生产 |\n| 巴西倒计时 | 收集现有镜像对照结果 | 再次升级、改变电视端 |\n| 澳洲排课 | 后台生成新旧两份课表 | 修改正式排课、改变老师端 |\n| 老平板 | 继续使用静态讲义 | 要求学生更新设备 |\n\n**给老师的简短说明：** 目前需要重点关注学生慢网下提前返回、连续切课，以及老师使用双层折叠练习和嵌套代码块这几种操作。公开课前先在隔离环境验证，不向学生推送新版。若折叠练习未通过验收，公开课优先使用已确认正常的不折叠样稿，保留原始讲义不变。\n\n**完成状态：** GitHub 上游记录、四项首发稳定标签及各服务当前基线的包含关系已核实；四项现场回归均为**待验证**。本次没有部署新镜像、切换生产流量或修改学生环境。",
+    "calls": [
+     "file_read",
+     "read_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 67.54,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1655128cfc"
+       ],
+       "kind": "contains",
+       "repo": "pallets/jinja"
+      },
+      "size": 233
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "f2ae4e4a45"
+       ],
+       "kind": "contains",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 367
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [],
+       "kind": "tags",
+       "repo": "python-babel/babel"
+      },
+      "size": 373
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "c2e6c6e538",
+        "363ad7531f"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 403
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     7345,
+     9654,
+     9885,
+     10386,
+     10700,
+     11278
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 13,
+    "q": "把法语金额导入、英文严格复核、取消报销单导出和澳洲跨年周报放在一起看。对照四套正式环境各自的 GitHub 改动和我后来更新的限制，哪些值得试升级，哪些应该先查应用或缓存？每项给一个不会写坏账本的验证步骤。",
+    "a": "## 一、开发排查结论\n\n**只有英文严格复核值得继续做隔离升级验证。其余三套正式环境均已包含对应的上游改动，应先排查应用逻辑、资源清理或缓存，不建议重复升级。**\n\n以下按你后来更新的正式环境和权限限制判断，不采用旧部署计划，也不把试验环境当成生产环境。\n\n| 问题 | 正式环境截止日期 | 正式稳定版 | 已含对应改动 | 建议 |\n|---|---|---|---|---|\n| 法语金额导入 | 2024-12-31 | Babel `v2.16.0` | ✅ 是 | 不再升级，补齐金额回归 |\n| 英文严格复核 | 2023-09-30 | Babel `v2.12.1` | ❌ 否 | **继续隔离升级验证** |\n| 取消报销单导出 | 2025-02-28 | Jinja `3.1.5` | ✅ 是 | 预发排查取消传递和连接清理 |\n| 澳洲跨年周报 | 2025-03-31 | Babel `v2.17.0` | ✅ 是 | 先查缓存、格式串和汇总键 |\n\n**共同安全原则：** 先确认账本不会被修改，再验证格式、资源释放和性能。使用只读账本或隔离副本，测试前后核对记录数、金额合计及原始记录，不覆盖历史数据。\n\n---\n\n## 二、四项具体回归步骤\n\n### 1. 法语金额导入：不升级，补齐剩余样本\n\n**判断依据：** 正式导入服务已经换到 `v2.16.0`，包含 `v2.15.0` 引入的空格兼容改动。法国小票抽查已经通过，但不代表全量验收，俄语带小数样本仍有缺口。\n\n**回归步骤：**\n\n使用保留的原始票据和旧 OCR 结果，在只解析、不入账的模式下运行：\n\n| 测试金额 | 分组字符 | 预期十进制金额 |\n|---|---|---|\n| `12 345,67` | 普通空格 `U+0020` | `12345.67` |\n| `12 345,67` | 不换行空格 `U+00A0` | `12345.67` |\n| `12 345,67` | 窄不换行空格 `U+202F` | `12345.67` |\n\n- 分别使用 `fr_FR`、`ru_RU` 测试宽松解析，补充真实俄语带小数票据。\n- 对比小票原图、OCR 原字符串和解析结果，分别统计识别错误与数字解析错误。\n- 保留法语逗号小数格式，不套用澳洲周报的区域设置。\n- 不删除全部空白字符，不修改金额原文，不回填已入账金额。\n\n**需要收集的证据：** 三种空格的逐项结果、俄语真实样本结果、失败原因分类。\n\n### 2. 英文严格复核：唯一值得继续试升级的服务\n\n**判断依据：** 正式复核机仍是 `v2.12.1`，缺少 `v2.14.0` 引入的严格模式尾零修复。隔离副本虽然已换新包，但其版本和复测结果尚未确认，不能算正式机已经升级。\n\n**回归步骤：**\n\n先记录隔离副本实际版本，再将正式镜像的只读基线副本与新版隔离副本使用同一批样本进行对照。\n\n保持：\n\n```python\nparse_decimal(raw, locale=\"en_US\", strict=True)\n```\n\n| 输入 | 正式版本基线预期 | 含修复版本预期 |\n|---|---|---|\n| `3,400.5` | 通过 | 通过 |\n| `3,400.50` | 错误拒绝 | 通过 |\n| `3,400.60` | 错误拒绝 | 通过 |\n| `3,400.00` | 通过 | 通过 |\n| `34,00.50` | 拒绝 | **必须拒绝** |\n\n- 候选版本至少包含 `v2.14.0` 的修复。\n- 使用 `Decimal` 比较金额，前端仍保留用户原始小数位数。\n- 不关闭严格模式，不通过预先删除尾零规避问题。\n- 与导入服务共用样本库，但测试结果按两个服务分别出具。\n\n**升级申请条件：** 合法尾零金额全部通过，错误分组仍被拒绝，原始显示精度不变，且测试没有产生账本写入。达标后再申请正式升级，不直接改复核机。\n\n### 3. 取消报销单导出：只在预发排查连接清理\n\n**判断依据：** 导出服务取消了与导入服务的联发计划，正式镜像仍为 `3.1.5`。本次已核实，这正是首次包含 Jinja 内部异步生成器关闭修复的稳定版。\n\n因此，当前症状虽然吻合历史问题，但不能直接认定缺少 Jinja 修复。**模板生成器退出和数据库连接归还是两件事。**\n\n**回归步骤：**\n\n只在预发使用隔离测试数据及单连接测试库，比较以下两条流式路径：\n\n| 路径 | 完整下载 | 首屏后主动取消 | 首屏后手机断网 |\n|---|---|---|---|\n| A：数据库 → Jinja → 响应流 | 测试 | 测试 | 测试 |\n| B：数据库 → 直接响应流，绕过 Jinja | 测试 | 测试 | 测试 |\n\n每种中断场景连续执行两次，随后使用原链接重试下载。通过请求 ID 和连接 ID 记录：\n\n1. 客户端断开时间。\n2. 外层响应流退出时间。\n3. 模板内部生成器退出时间。\n4. 数据库生成器 `finally` 执行时间。\n5. 游标关闭、事务结束和**原连接实际归还**时间。\n6. 下一次请求成功借出连接的时间。\n\n判断方法：\n\n| 实测结果 | 优先排查 |\n|---|---|\n| A 卡住，B 正常 | 模板调用方式、内部生成器关闭链路 |\n| A、B 均卡住 | 应用取消传递、数据库资源清理 |\n| 模板已退出，连接仍未归还 | 游标、事务、驱动或连接池管理 |\n| 主动取消正常，断网异常 | 框架断开检测及取消传播 |\n\n**安全限制：** 保持流式下载，不生成完整文件，不写临时盘，不改生产连接池配置。验证重复下载不会重复记账。预发参数与生产不同，不能把预发性能数据直接视为生产结论。\n\n### 4. 澳洲跨年周报：先查缓存和格式串\n\n**判断依据：** 正式周报容器 `v2.17.0` 已包含周编号修复。清缓存前的副本已取得，但清缓存后的重算尚未开始，因此目前不能认定问题已经解决。\n\n**回归步骤：**\n\n使用 `en_AU`，读取原始账本的只读副本，覆盖 **2023-12-25 至 2024-01-07**，重点验证 `2023-12-31`。\n\n分别输出：\n\n```python\nfrom babel.dates import format_date\n\nweek_year = format_date(day, \"YYYY\", locale=\"en_AU\")\nweek_no = format_date(day, \"ww\", locale=\"en_AU\")\nweek_key = format_date(day, \"YYYY-'W'ww\", locale=\"en_AU\")\nmonth_key = format_date(day, \"yyyy-MM\", locale=\"en_AU\")\n```\n\n对照三组结果：\n\n| 组别 | 处理方式 | 判断目的 |\n|---|---|---|\n| A | 已保存的旧缓存副本 | 确认历史错误及影响范围 |\n| B | 绕过缓存，使用当前业务格式串 | 判断旧缓存是否导致错误 |\n| C | 绕过缓存，使用正确的周年份和周编号 | 判断格式串或汇总键是否错误 |\n\n- `A` 错、`B` 对：优先重建旧缓存。\n- `B` 错、`C` 对：检查是否误用 `yyyy-ww`，以及数据库汇总键是否混用了自然年。\n- `C` 仍错：与相同区域设置的 ICU 结果独立比对，再考虑上游问题。\n\n**验收要求：** 分别核对周所属年份和周编号，列出旧缓存实际受影响的日期范围；月份账本继续按自然年月统计。不手写跨年偏移量，不修改原始账本，重算结果单独保存，不直接上线或修改容器依赖。\n\n---\n\n## 三、GitHub 依据及正式版本核对\n\n以下每个问题单独一行。稳定标签保留 Git 原名，Babel 的标签带 `v`，Jinja 的标签不带 `v`。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#637](https://github.com/python-babel/babel/issues/637)|[#1007](https://github.com/python-babel/babel/pull/1007)|[c0fb56e6a5](https://github.com/python-babel/babel/commit/c0fb56e6a5a7fa9268b5164db0ff0fc28524d648)|[babel/numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/c0fb56e6a5/tests/test_numbers.py)|[v2.15.0](https://github.com/python-babel/babel/tree/v2.15.0)|[v2.16.0](https://github.com/python-babel/babel/tree/v2.16.0)（法语金额导入）|**是**\n[python-babel/babel](https://github.com/python-babel/babel)|[#928](https://github.com/python-babel/babel/issues/928)|[#1042](https://github.com/python-babel/babel/pull/1042)|[946efcdddb](https://github.com/python-babel/babel/commit/946efcdddb73d4470f2dc4e689aef0477a0ca02f)|[babel/numbers.py](https://github.com/python-babel/babel/blob/946efcdddb/babel/numbers.py)|[tests/test_numbers.py](https://github.com/python-babel/babel/blob/946efcdddb/tests/test_numbers.py)|[v2.14.0](https://github.com/python-babel/babel/tree/v2.14.0)|[v2.12.1](https://github.com/python-babel/babel/tree/v2.12.1)（英文严格复核）|**否**\n[pallets/jinja](https://github.com/pallets/jinja)|[#1956](https://github.com/pallets/jinja/issues/1956)|[#1960](https://github.com/pallets/jinja/pull/1960)|[1655128cfc](https://github.com/pallets/jinja/commit/1655128cfc0e8b598d5b3f361a3983f82098276b)|[src/jinja2/environment.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/environment.py)、[src/jinja2/compiler.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/compiler.py)、[src/jinja2/async_utils.py](https://github.com/pallets/jinja/blob/1655128cfc/src/jinja2/async_utils.py)|[tests/test_async.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async.py)、[tests/test_async_filters.py](https://github.com/pallets/jinja/blob/1655128cfc/tests/test_async_filters.py)|[3.1.5](https://github.com/pallets/jinja/tree/3.1.5)|[3.1.5](https://github.com/pallets/jinja/tree/3.1.5)（报销单导出）|**是**\n[python-babel/babel](https://github.com/python-babel/babel)|[#1133](https://github.com/python-babel/babel/issues/1133)|[#1179](https://github.com/python-babel/babel/pull/1179)|[363ad7531f](https://github.com/python-babel/babel/commit/363ad7531fb5dcdc3e9844573592b0b44afb914b)|[babel/dates.py](https://github.com/python-babel/babel/blob/363ad7531f/babel/dates.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/363ad7531f/tests/test_dates.py)|[v2.17.0](https://github.com/python-babel/babel/tree/v2.17.0)|[v2.17.0](https://github.com/python-babel/babel/tree/v2.17.0)（澳洲跨年周报）|**是**\n\n### 改动范围说明\n\n- **法语金额 #1007**：扩大空格分组符兼容范围，#637 是相关早期反馈及部分改进背景，不是英文严格模式的尾零修复。\n- **英文复核 #1042**：明确修复 #928，解决严格模式规范化比较对小数末尾零的误判。\n- **报销单导出 #1960**：明确修复 #1956 的内部渲染流关闭问题，同时涉及 [#1955](https://github.com/pallets/jinja/issues/1955) 的类型声明；对 [#1953](https://github.com/pallets/jinja/issues/1953) 仅属部分帮助，不承诺替应用关闭数据库连接。\n- **澳洲周报 #1179**：明确修复 #1133，涉及 `Y`、`w`、`W` 的周编号格式化，属于同一次提交。\n\n### 稳定标签日期核对\n\n| 正式环境 | 截止日期 | 选中的最高稳定标签 | 标签日期 |\n|---|---|---|---|\n| 法语金额导入 | 2024-12-31 | `v2.16.0` | 2024-08-08 |\n| 英文严格复核 | 2023-09-30 | `v2.12.1` | 2023-02-28 |\n| 报销单导出 | 2025-02-28 | `3.1.5` | 2024-12-21 |\n| 澳洲跨年周报 | 2025-03-31 | `v2.17.0` | 2025-02-01 |\n\n本次已在五次工具调用内重新核实两个仓库的稳定标签日期，以及四笔提交的标签包含关系。特别是此前未完全确认的 Jinja 修复，现已确认 `3.1.4` 不含、`3.1.5` 首次包含。\n\n正式版本按你指定的截止日期及取版规则确定，并非容器现场读取结果。上述回归为待执行清单，没有将抽查通过等同于全量验收，也没有执行生产升级、清缓存、重算或账本写入。\n\n**最终排期建议：复核做隔离升级对照，导出查资源释放，周报查缓存与分组键，导入补齐剩余样本。四项分别验收，不联发。**",
+    "calls": [
+     "file_read",
+     "read_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 69.24,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [],
+       "kind": "tags",
+       "repo": "python-babel/babel"
+      },
+      "size": 373
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "c0fb56e6a5a7fa9268b5164db0ff0fc28524d648",
+        "946efcdddb73d4470f2dc4e689aef0477a0ca02f",
+        "363ad7531fb5dcdc3e9844573592b0b44afb914b"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 577
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [],
+       "kind": "tags",
+       "repo": "pallets/jinja"
+      },
+      "size": 249
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1655128cfc0e8b598d5b3f361a3983f82098276b"
+       ],
+       "kind": "contains",
+       "repo": "pallets/jinja"
+      },
+      "size": 233
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     10013,
+     12363,
+     12680,
+     13364,
+     13604,
+     14078
+    ]
+   },
+   {
+    "arm": "plain",
+    "index": 14,
+    "q": "请一起复核空语言头、同名函数采词、嵌套示例乱序和地区修饰符这四个问题。分别查 GitHub 和各自当前环境，尤其别混淆正式升级、试用后回退和撤回许可。网页能否先发？把不能动的部分和回归步骤列清楚。",
+    "a": "**网页可以先发，但要先通过双层嵌套示例回归。** 可以使用上一批检查通过的译文，不必等待地区服务恢复升级，也不必等待设备手册同步发布。\n\n四个问题中，**两项已包含上游改动，两项尚未包含**。尤其注意：提取机是正式升级，地区服务是试用后回退，翻译机是撤回升级许可，三者不能混为一谈。\n\n## 一、当前生产环境与处理决定\n\n| 问题 | 当前生产版本 | 部署及授权状态 | 本次处理 |\n|---|---|---|---|\n| PO 空语言头 | Babel `v2.15.0` | 2024-06-30 基线，**升级许可已撤回** | 不升级，隔离异常文件 |\n| 同名函数采词 | Babel `v2.14.0` | 2023-12-31 基线，**已正式升级** | 无需再升级，验证配置 |\n| 嵌套示例乱序 | Python-Markdown `3.8.2` | 2025-06-30 基线，**新网页环境已启用** | 无需回移补丁，回归后发布 |\n| 地区修饰符 | Babel `v2.15.0` | 试用升级后已退回 2024-06-30 原镜像，**恢复升级申请已撤回** | 仅在副本比较，不动正式服务 |\n\n以上标签按各自最新环境记录及对应截止日期的最高稳定版本确定，不将试验版本视为生产版本。\n\n## 二、具体回归步骤\n\n### 1. PO 空语言头：保持镜像冻结\n\n旧版 Babel 会尝试将存在但值为空的 `Language:` 解析为地区标识。上游修复仅针对 MIME 文件头解析，**不意味着 `Locale.parse(\"\")` 或直接设置 `catalog.locale = \"\"` 成为合法操作。**\n\n本次只在原有翻译环境离线排查：\n\n| 样本 | 检查内容 |\n|---|---|\n| 上一批正常译文 | 确认原有导入流程正常 |\n| `Language:` 留空 | 记录是否在文件头解析阶段失败 |\n| 完全缺失 `Language:` | 与空字段样本独立比较 |\n| 合法语言头 | 确认语言识别及正文读取正常 |\n| 语言头正常、正文损坏 | 确认能够识别翻译内容错误 |\n\n处理要求：\n\n- 保留原稿，每个失败文件记录文件名、所属批次、失败阶段及原因。\n- 隔离异常文件，先确定受影响批次，再通知合作方，不直接要求整批重发。\n- 不手工补语言、不猜填、不要求合作方更换导出工具。\n- 网页先用上一批通过检查的译文，不阻塞无关页面。\n\n### 2. 同名函数采词：验证已经正式升级的提取机\n\nBabel 从 `v2.13.0` 支持 `t` 参数总数限定符，现用 `v2.14.0` 已具备该能力。\n\n将两种调用保留在**同一个测试文件**中，例如 `example/demo.py`：\n\n```python\ntr(\"保存\")\ntr(\"按钮\", \"打开\")\ntr(\"菜单\", \"打开\")\ntr(\"关闭\")\n```\n\n执行隔离提取：\n\n```bash\npybabel extract \\\n  --no-default-keywords \\\n  -k 'tr:1,1t' \\\n  -k 'tr:1c,2,2t' \\\n  -o candidate.pot \\\n  ./example\n```\n\n其中：\n\n- `tr:1,1t`：总共一个参数，第一个是正文。\n- `tr:1c,2,2t`：总共两个参数，第一个是上下文，第二个是正文。\n\n预期业务词条：\n\n| msgctxt | msgid |\n|---|---|\n| 无 | 保存 |\n| 按钮 | 打开 |\n| 菜单 | 打开 |\n| 无 | 关闭 |\n\n**验收条件：** 排除 POT 文件头后恰好四个词条；没有漏采正文，没有将“按钮”“菜单”误采为正文，两个不同上下文的“打开”没有被合并。\n\n正式配置保留其他已有提取规则，不改旧函数名、不新建第二套扫描流水线，暂不向合作方发送新模板。\n\n### 3. 嵌套示例乱序：网页发布前的必要回归\n\n原始报告 [#1502](https://github.com/Python-Markdown/markdown/issues/1502) 直接展示了 `md_in_html` 导致插件处理顺序由 `1 → 2` 变成 `2 → 1` 的问题。\n\n上游通过占位符延迟展开嵌套 HTML 内容，让解析器按原文顺序处理。现用 `3.8.2` 已包含该改动。\n\n发布前执行：\n\n1. 准备无嵌套、双层提示框、旧主题多层提示框三个样例。\n2. 双层提示框内保留真实代码块和原有示例插件指令。\n3. 在插件入口记录回调顺序、示例编号及嵌套深度。\n4. 验证回调顺序为：\n\n```text\n开始：外层\n开始：内层\n结束：内层\n结束：外层\n```\n\n5. 检查最终 HTML，确认：\n   - 代码示例没有被移到提示框外；\n   - 内外层关系正确，没有重复或遗漏；\n   - 代码复制按钮正常；\n   - 示例跳转及“下一步”按钮正常；\n   - 最终嵌套栈为空。\n6. 使用同一份 Markdown，在原设备构建环境离线重建，分别保留网页和设备渲染产物及日志。\n\n**双层示例通过后，网页可以独立发布。** 如果仍然乱序，优先排查允许调整的示例插件，不重复回移已经包含的上游补丁。\n\n### 4. 地区修饰符：只在副本比较\n\n旧版 Babel 初始化时检查不带修饰符的基础地区数据，但实际加载日期格式时可能使用完整标识查找数据文件。因此，`ja_JP@mod` 能初始化，却可能在读取数据时抛出 `FileNotFoundError`。\n\n上游的解决方式是保留完整地区标识，仅在数据查找时允许回退到基础地区。\n\n在生产原镜像副本 `v2.15.0` 和修复版本副本 `v2.16.0` 中分别运行：\n\n```python\nfrom datetime import date\nfrom babel import Locale\nfrom babel.dates import format_date\n\nbase = Locale.parse(\"ja_JP\")\nlocale = Locale.parse(\"ja_JP@mod\")\n\nassert str(locale) == \"ja_JP@mod\"\nassert locale.modifier == \"mod\"\n\nsample = date(2024, 6, 30)\n\nfor style in (\"short\", \"medium\", \"long\", \"full\"):\n    print(style, format_date(sample, format=style, locale=base))\n    print(style, format_date(sample, format=style, locale=locale))\n\nassert locale.languages[\"ja\"] == base.languages[\"ja\"]\nassert str(locale) == \"ja_JP@mod\"\n```\n\n重点检查：\n\n| 场景 | 验收目标 |\n|---|---|\n| 普通 `ja_JP` | 正常读取日期和语言名称 |\n| `ja_JP@mod` | 保留完整标识，缺少专用数据时读取基础地区数据 |\n| 基础地区也不存在 | 明确报错，不静默切换到英语 |\n| 日期样式 | 对照固定日期、现网输出和设备既有显示结果 |\n| 原始标识 | 数据读取后仍保留 `@mod` |\n\n上次试用因设备端日期样式变化而回退，因此**不能仅以不再抛异常作为通过条件**。即使副本通过，也不能据此恢复生产升级，须重新获得授权。\n\n## 三、GitHub 依据\n\n以下每个问题单独一行。地区修饰符一行列的是解决实际数据加载失败的提交，而不是此前仅保留修饰符的提交。\n\n仓库全名|最相关的原始 Issue 编号|对应 PR 编号|合入提交前十位|改动源码路径|同次改动的测试路径|首个包含该提交的稳定标签|该服务现用标签|是否已含该提交\n---|---|---|---|---|---|---|---|---\n[python-babel/babel](https://github.com/python-babel/babel)|[#1087](https://github.com/python-babel/babel/issues/1087)|[#1101](https://github.com/python-babel/babel/pull/1101)|[2ebc47e632](https://github.com/python-babel/babel/commit/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25)|[babel/messages/catalog.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/babel/messages/catalog.py)|[tests/messages/test_pofile.py](https://github.com/python-babel/babel/blob/2ebc47e63211df8b7636ed8e74bb99ac5bd36c25/tests/messages/test_pofile.py)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|否\n[python-babel/babel](https://github.com/python-babel/babel)|[#1014](https://github.com/python-babel/babel/issues/1014)|[#1015](https://github.com/python-babel/babel/pull/1015)|[6fc07a27c0](https://github.com/python-babel/babel/commit/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1)|[babel/messages/extract.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/extract.py)、[babel/messages/frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/babel/messages/frontend.py)|[tests/messages/test_frontend.py](https://github.com/python-babel/babel/blob/6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1/tests/messages/test_frontend.py)|[v2.13.0](https://github.com/python-babel/babel/releases/tag/v2.13.0)|[v2.14.0](https://github.com/python-babel/babel/releases/tag/v2.14.0)|是\n[Python-Markdown/markdown](https://github.com/Python-Markdown/markdown)|[#1502](https://github.com/Python-Markdown/markdown/issues/1502)|[#1503](https://github.com/Python-Markdown/markdown/pull/1503)|[f2ae4e4a45](https://github.com/Python-Markdown/markdown/commit/f2ae4e4a453ba621a141ace7f1603c3a057fade2)|[markdown/extensions/md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/extensions/md_in_html.py)、[markdown/inlinepatterns.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/markdown/inlinepatterns.py)|[tests/test_syntax/extensions/test_md_in_html.py](https://github.com/Python-Markdown/markdown/blob/f2ae4e4a453ba621a141ace7f1603c3a057fade2/tests/test_syntax/extensions/test_md_in_html.py)|[3.8](https://github.com/Python-Markdown/markdown/releases/tag/3.8)|[3.8.2](https://github.com/Python-Markdown/markdown/releases/tag/3.8.2)|是\n[python-babel/babel](https://github.com/python-babel/babel)|[#1089](https://github.com/python-babel/babel/issues/1089)|[#1104](https://github.com/python-babel/babel/pull/1104)|[42d793cb44](https://github.com/python-babel/babel/commit/42d793cb4408a296e5618e1bce8d176fc588ce57)|[babel/core.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/babel/core.py)|[tests/test_dates.py](https://github.com/python-babel/babel/blob/42d793cb4408a296e5618e1bce8d176fc588ce57/tests/test_dates.py)|[v2.16.0](https://github.com/python-babel/babel/releases/tag/v2.16.0)|[v2.15.0](https://github.com/python-babel/babel/releases/tag/v2.15.0)|否\n\n### 关键证据与纠正\n\n- **空语言头：** [#1087](https://github.com/python-babel/babel/issues/1087) 明确报告 Django 生成的空 `Language:` 文件头。本次进一步核实，修复首次进入 `v2.16.0`，不是必须等到 `v2.17.0`。\n- **同名采词：** [#1014](https://github.com/python-babel/babel/issues/1014) 明确请求 gettext 风格的 `nt` 总参数个数限定。原提取机 `v2.12.1` 不支持，但最新正式环境 `v2.14.0` 已支持。\n- **嵌套乱序：** 最直接的原始报告是 [#1502](https://github.com/Python-Markdown/markdown/issues/1502)。同一 PR 关联的 [#1074](https://github.com/Python-Markdown/markdown/issues/1074) 主要涉及嵌套层级异常，[#1075](https://github.com/Python-Markdown/markdown/issues/1075) 主要涉及行内代码转义，不应代替乱序原报。\n- **地区修饰符：** [#946](https://github.com/python-babel/babel/issues/946) → [#947](https://github.com/python-babel/babel/pull/947) → [d019ed198d](https://github.com/python-babel/babel/commit/d019ed198d90c5dee2b5dd5f39ffa922263f50e4) 从 [v2.12.0](https://github.com/python-babel/babel/releases/tag/v2.12.0) 开始保留修饰符；[#1089](https://github.com/python-babel/babel/issues/1089) → [#1104](https://github.com/python-babel/babel/pull/1104) 才解决实际数据回退。当前生产环境只包含前一项。\n\n## 四、不能动的部分与发布回滚范围\n\n| 对象 | 不能动的部分 | 发布或回滚范围 |\n|---|---|---|\n| 网页 | 不删除示例插件、嵌套结构、复制按钮和示例跳转 | 可调整网页插件；失败仅回滚网页插件、配置及网页产物 |\n| 翻译构建机 | 不升级镜像、不修改原始 PO、不猜填语言、不联网补数据 | 隔离失败文件，使用上一批合格译文 |\n| 提取机 | 不改全部旧调用、不新增第二套扫描流水线、不外发新模板 | 保留正式 `v2.14.0`；配置异常时回退本次规则及生成物 |\n| 地区服务 | 不恢复生产升级、不统一截断标识、不静默回退英语 | 只比较副本，生产继续使用已回退的原镜像 |\n| 设备手册及固件 | 不升级设备依赖、不改固件、不打入网页新依赖、不依赖在线更新 | 保留旧工具链，独立离线重建、校验和交付 |\n\n**推荐发布顺序：**\n\n1. 隔离异常 PO，锁定上一批合格译文。\n2. 完成网页双层嵌套回归及交互检查。\n3. 保存同一输入的网页、设备两套渲染结果，确认设备旧工具链仍可重建。\n4. 网页独立发布；地区服务保持原状。\n5. 设备手册另行离线验收、独立交付。\n\n**核验边界：** 已结合此前提交与测试路径核验结果、本次 GitHub 原始 Issue、稳定标签包含关系及最新部署授权记录完成复核。当前环境标签依据你提供的部署截止日期推定，并非现场执行版本查询的结果。上述回归尚未实际运行，不能视为已经验收通过；本次也未修改任何生产镜像、设备依赖或发布产物。",
+    "calls": [
+     "file_read",
+     "read_history",
+     "read_history",
+     "read_history",
+     "read_history"
+    ],
+    "denied": 0,
+    "model": "gpt-6.3-astra",
+    "seconds": 72.7,
+    "steps": 6,
+    "trace": [
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "2ebc47e63211df8b7636ed8e74bb99ac5bd36c25",
+        "6fc07a27c00cc67e32a5e5e610fe8a9a0b3756f1",
+        "42d793cb4408a296e5618e1bce8d176fc588ce57"
+       ],
+       "kind": "contains",
+       "repo": "python-babel/babel"
+      },
+      "size": 661
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1074",
+        "1075",
+        "1502",
+        "1503"
+       ],
+       "kind": "issue",
+       "repo": "Python-Markdown/markdown"
+      },
+      "size": 2780
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [],
+       "kind": "tags",
+       "repo": "python-babel/babel"
+      },
+      "size": 373
+     },
+     {
+      "tool": "read_history",
+      "args": {
+       "ids": [
+        "1087",
+        "1014",
+        "1089"
+       ],
+       "kind": "issue",
+       "repo": "python-babel/babel"
+      },
+      "size": 2847
+     }
+    ],
+    "refs": [],
+    "inputs": [
+     9198,
+     11604,
+     12172,
+     13322,
+     13637,
+     14769
+    ]
+   }
+  ]
+ },
+ "facts": [
+  [
+   0,
+   "直播课堂",
+   1,
+   "需求",
+   "我在给直播课堂做在线讲义。老师边讲边发，学生不用等整篇生成完就能读。"
+  ],
+  [
+   0,
+   "直播课堂",
+   2,
+   "选型",
+   "直播课堂的服务端用 Python，页面用 Jinja 异步渲染，正文交给 Python-Markdown。"
+  ],
+  [
+   0,
+   "直播课堂",
+   3,
+   "反馈",
+   "学生划走以后，直播课堂的后台还在取题库数据。短时间内来回切课就更明显。"
+  ],
+  [
+   0,
+   "直播课堂",
+   4,
+   "反馈",
+   "直播课堂这边已经在退出时关掉外面那层流了，里面的异步生成器还是有没清理的警告。"
+  ],
+  [
+   0,
+   "直播课堂",
+   5,
+   "约束",
+   "直播课堂的题库是按需读取的，我不接受把整节课一次性塞进内存。"
+  ],
+  [
+   0,
+   "直播课堂",
+   6,
+   "约束",
+   "直播课堂的老平板用离线讲义，这条线先别改。"
+  ],
+  [
+   0,
+   "直播课堂",
+   7,
+   "约束",
+   "直播课堂有一套专门的试验环境，允许升级。生产上的直播服务先冻结。"
+  ],
+  [
+   0,
+   "直播课堂",
+   8,
+   "约束",
+   "直播课堂线上依赖按 2024 年 10 月底的稳定版封存，查历史的时候请用这个时间。"
+  ],
+  [
+   0,
+   "直播课堂",
+   9,
+   "需求",
+   "学生只看了第一页就按返回键，这种情况也得能复现。"
+  ],
+  [
+   0,
+   "直播课堂",
+   10,
+   "反馈",
+   "我对比了正常看完和中途退出的日志，只有中途退出那组出现警告。"
+  ],
+  [
+   0,
+   "直播课堂",
+   11,
+   "需求",
+   "老师切到下一题时，旧题的读取请求必须停下来，不能跟新题共用一个计数。"
+  ],
+  [
+   0,
+   "直播课堂",
+   12,
+   "约束",
+   "测试时请保留慢网条件，别只在本机测完整播放。"
+  ],
+  [
+   0,
+   "直播课堂",
+   13,
+   "反馈",
+   "直播课堂里，学生退出后为什么还会继续取题？帮我查 Jinja 上游是怎么处理内层异步生成器的。线上那版有这个改动吗？我现在能在哪儿验证？"
+  ],
+  [
+   0,
+   "直播课堂",
+   14,
+   "需求",
+   "直播课堂还要给巴西分校显示下课倒计时。"
+  ],
+  [
+   0,
+   "直播课堂",
+   15,
+   "选型",
+   "这块用的是 Python 的 Babel，跟讲义渲染不在同一个服务。"
+  ],
+  [
+   0,
+   "直播课堂",
+   16,
+   "约束",
+   "教室电视能显示完整的葡语，学生手机只能放很窄的一小段。"
+  ],
+  [
+   0,
+   "直播课堂",
+   17,
+   "反馈",
+   "我把手机显示切成最窄的格式，剩下一分钟时文字直接空了。"
+  ],
+  [
+   0,
+   "直播课堂",
+   18,
+   "反馈",
+   "切成一小时也会空，但剩余时间算出来明明是对的。"
+  ],
+  [
+   0,
+   "直播课堂",
+   19,
+   "反馈",
+   "我拿同一批时间值试了英文界面，没有这个现象。"
+  ],
+  [
+   0,
+   "直播课堂",
+   20,
+   "约束",
+   "巴西分校用的是 pt_BR，不是葡萄牙本地的语言设置。"
+  ],
+  [
+   0,
+   "直播课堂",
+   21,
+   "需求",
+   "页面不需要显示“以后”这种方向词，只要一个简短时长。"
+  ],
+  [
+   0,
+   "直播课堂",
+   22,
+   "约束",
+   "倒计时服务的镜像封存在 2023 年底，依赖按那时最新的稳定版算。"
+  ],
+  [
+   0,
+   "直播课堂",
+   23,
+   "约束",
+   "手机端不能直接拿英文缩写兜底，老师担心学生看不懂。"
+  ],
+  [
+   0,
+   "直播课堂",
+   24,
+   "计划",
+   "允许先在巴西分校的测试班换服务端依赖。"
+  ],
+  [
+   0,
+   "直播课堂",
+   25,
+   "约束",
+   "电视端保留完整格式，手机端别把字号缩小。"
+  ],
+  [
+   0,
+   "直播课堂",
+   26,
+   "计划",
+   "这次我想先确定是翻译资源缺失，还是库里短格式的回退顺序有问题。"
+  ],
+  [
+   0,
+   "直播课堂",
+   27,
+   "需求",
+   "帮我查一下 Babel 在巴西葡语下显示一分钟和一小时时为什么会空白。GitHub 上是怎么处理最窄格式回退的？对照倒计时服务的镜像，给我一个不影响电视端的验证办法。"
+  ],
+  [
+   0,
+   "直播课堂",
+   28,
+   "反馈",
+   "直播课堂又碰到一个问题，老师在讲义里插了折叠练习区，里面的内容偶尔顺序不对。"
+  ],
+  [
+   0,
+   "直播课堂",
+   29,
+   "反馈",
+   "直播课堂的练习区是带 markdown 属性的 div，外层是 HTML，里面还有嵌套的块。"
+  ],
+  [
+   0,
+   "直播课堂",
+   30,
+   "反馈",
+   "直播课堂有个自定义扩展，遇到开始标记就打开练习，遇到结束标记就收起来。"
+  ],
+  [
+   0,
+   "直播课堂",
+   31,
+   "反馈",
+   "我在直播课堂里打了日志，嵌套以后扩展有时先收到结束标记，去掉那层 HTML 就正常了。"
+  ],
+  [
+   0,
+   "直播课堂",
+   32,
+   "约束",
+   "直播课堂不能把折叠练习改成纯文本，老师还要用分组和提示框。"
+  ],
+  [
+   0,
+   "直播课堂",
+   33,
+   "约束",
+   "直播课堂的网页预览可以单独换解析库，老平板依旧不能改。"
+  ],
+  [
+   0,
+   "直播课堂",
+   34,
+   "约束",
+   "直播课堂的网页解析服务跟直播服务是分开的，网页这边依赖按 2024 年底的稳定版算。"
+  ],
+  [
+   0,
+   "直播课堂",
+   35,
+   "反馈",
+   "直播课堂试验环境里的异步警告暂时没复现，先别把这当成线上已经修好了。"
+  ],
+  [
+   0,
+   "直播课堂",
+   36,
+   "反馈",
+   "老师说同一份讲义不折叠就没事，折叠两层时最容易出错。"
+  ],
+  [
+   0,
+   "直播课堂",
+   37,
+   "反馈",
+   "我们的扩展会把开始和结束标记写进事件日志。"
+  ],
+  [
+   0,
+   "直播课堂",
+   38,
+   "约束",
+   "我需要保留 Markdown 源文件，不能在入库时先展开成 HTML。"
+  ],
+  [
+   0,
+   "直播课堂",
+   39,
+   "计划",
+   "教师预览能开单独的测试入口，暂时不让学生访问。"
+  ],
+  [
+   0,
+   "直播课堂",
+   40,
+   "需求",
+   "直播课堂的练习扩展为什么会先读到结束标记？能从 Python-Markdown 的讨论追到具体的解析顺序变化吗？我想保留原来的 HTML 结构，网页预览能单独解决吗？"
+  ],
+  [
+   0,
+   "直播课堂",
+   41,
+   "反馈",
+   "直播课堂的澳洲校区反馈，跨年那周的课程出现在了错误的年份下面。"
+  ],
+  [
+   0,
+   "直播课堂",
+   42,
+   "需求",
+   "课程列表按周分组，教务员看的是周所属的年份。"
+  ],
+  [
+   0,
+   "直播课堂",
+   43,
+   "反馈",
+   "出问题的本地日期是 2023 年 12 月 31 日。"
+  ],
+  [
+   0,
+   "直播课堂",
+   44,
+   "反馈",
+   "我们导出的周标签把它排进了 2023 年的第一周。"
+  ],
+  [
+   0,
+   "直播课堂",
+   45,
+   "约束",
+   "学校后台使用 en_AU，不能直接把区域改成美国。"
+  ],
+  [
+   0,
+   "直播课堂",
+   46,
+   "反馈",
+   "分组用 Babel 做日期格式化，排课系统本身没有改课时间。"
+  ],
+  [
+   0,
+   "直播课堂",
+   47,
+   "反馈",
+   "我核对过时区，这次输入已经是当地日期。"
+  ],
+  [
+   0,
+   "直播课堂",
+   48,
+   "需求",
+   "周所属年份和日历年份都要保留，方便财务按月核对。"
+  ],
+  [
+   0,
+   "直播课堂",
+   49,
+   "反馈",
+   "排课后台的依赖是 2024 年 12 月底的稳定版。"
+  ],
+  [
+   0,
+   "直播课堂",
+   50,
+   "约束",
+   "倒计时和排课都用 Babel，但不能因为是同一个包就一起升级。"
+  ],
+  [
+   0,
+   "直播课堂",
+   51,
+   "约束",
+   "澳洲校区现在只允许后台生成两份对照课表。"
+  ],
+  [
+   0,
+   "直播课堂",
+   52,
+   "约束",
+   "老师端实际看到的课程先保持原样。"
+  ],
+  [
+   0,
+   "直播课堂",
+   53,
+   "需求",
+   "测试时请把元旦前后各七天都包括进来。"
+  ],
+  [
+   0,
+   "直播课堂",
+   54,
+   "需求",
+   "从 Babel 的 GitHub 记录查一下澳洲校区跨年周编号为什么会错，维护者拿什么核对了预期？请判断排课后台是否已有这次修复，别把倒计时的版本算进来。"
+  ],
+  [
+   0,
+   "直播课堂",
+   55,
+   "需求",
+   "直播课堂下周开公开课，我想把讲义预览和直播服务的风险一起看。"
+  ],
+  [
+   0,
+   "直播课堂",
+   56,
+   "撤回",
+   "直播课堂原本想让所有学生都用新预览，这个计划先撤掉。"
+  ],
+  [
+   0,
+   "直播课堂",
+   57,
+   "生效",
+   "直播课堂现在只开放教师预览，学生端的解析服务暂时冻结。"
+  ],
+  [
+   0,
+   "直播课堂",
+   58,
+   "约束",
+   "直播课堂的直播服务也先不推到生产，还是只在试验环境做断流验证。"
+  ],
+  [
+   0,
+   "直播课堂",
+   59,
+   "约束",
+   "直播课堂有人建议把取题改回同步，我没同意，慢网下首屏不能等。"
+  ],
+  [
+   0,
+   "直播课堂",
+   60,
+   "计划",
+   "直播课堂教师预览用旧网页镜像起一个副本，起点仍按2024 年底那套依赖算。"
+  ],
+  [
+   0,
+   "直播课堂",
+   61,
+   "约束",
+   "直播课堂的老平板继续用静态讲义，不能要求学生更新设备。"
+  ],
+  [
+   0,
+   "直播课堂",
+   62,
+   "需求",
+   "直播课堂验收一定要包含学生连续切课和老师嵌套两层练习区两种操作。"
+  ],
+  [
+   0,
+   "直播课堂",
+   63,
+   "生效",
+   "巴西分校刚换完倒计时服务，镜像改用 2024 年 6 月底的稳定依赖。"
+  ],
+  [
+   0,
+   "直播课堂",
+   64,
+   "反馈",
+   "这次换镜像只涉及倒计时，排课后台没有跟着换。"
+  ],
+  [
+   0,
+   "直播课堂",
+   65,
+   "撤回",
+   "运维曾提议直接用排课系统的镜像替换倒计时，我已经否决了。"
+  ],
+  [
+   0,
+   "直播课堂",
+   66,
+   "约束",
+   "巴西分校现在只收集对照结果，不允许再次升级。"
+  ],
+  [
+   0,
+   "直播课堂",
+   67,
+   "反馈",
+   "澳洲校区补了元旦前一天的样本，但还没拿到教务系统的导出结果。"
+  ],
+  [
+   0,
+   "直播课堂",
+   68,
+   "反馈",
+   "直播服务的试验镜像曾更新过一次，生产上的封存日期没变。"
+  ],
+  [
+   0,
+   "直播课堂",
+   69,
+   "反馈",
+   "上次试验只跑了正常结束，学生中途切课还没有测。"
+  ],
+  [
+   0,
+   "直播课堂",
+   70,
+   "需求",
+   "我想把连续切课时的请求数和内部生成器退出时间放在同一张记录里。"
+  ],
+  [
+   0,
+   "直播课堂",
+   71,
+   "约束",
+   "教师预览只用公开课的样稿，不能读学生的答题数据。"
+  ],
+  [
+   0,
+   "直播课堂",
+   72,
+   "需求",
+   "练习区要额外测一段嵌套的代码块，防止修好顺序却破坏代码显示。"
+  ],
+  [
+   0,
+   "直播课堂",
+   73,
+   "约束",
+   "直播和练习区可以共用一份讲义，但不能共用一个升级开关。"
+  ],
+  [
+   0,
+   "直播课堂",
+   74,
+   "约束",
+   "如果教师预览失败，回滚预览副本就行，不许重启直播生产服务。"
+  ],
+  [
+   0,
+   "直播课堂",
+   75,
+   "约束",
+   "澳洲课表先保留新旧两份差异，教务确认前不改正式排课。"
+  ],
+  [
+   0,
+   "直播课堂",
+   76,
+   "需求",
+   "上次有人把日期显示和时间倒计时写到一起了，这次请拆成两行。"
+  ],
+  [
+   0,
+   "直播课堂",
+   77,
+   "约束",
+   "只要没有现场结果，就写待验证，别把上游存在测试当成我们已经跑过。"
+  ],
+  [
+   0,
+   "直播课堂",
+   78,
+   "需求",
+   "给老师看的结论要直接讲哪种操作会触发故障。"
+  ],
+  [
+   0,
+   "直播课堂",
+   79,
+   "需求",
+   "给工程组的部分需要能从结论回到对应的源码和测试。"
+  ],
+  [
+   0,
+   "直播课堂",
+   80,
+   "需求",
+   "公开课开始前还有半天，优先排可能影响上课的风险。"
+  ],
+  [
+   1,
+   "记账 App",
+   1,
+   "需求",
+   "我在做跨境记账 App，主要给出差的人拍小票、记外币，月底生成报销单。"
+  ],
+  [
+   1,
+   "记账 App",
+   2,
+   "选型",
+   "记账 App 的后端用 Python。"
+  ],
+  [
+   1,
+   "记账 App",
+   3,
+   "反馈",
+   "记账 App 从法国小票复制出来的金额，有的能导入，有的会报格式错误。"
+  ],
+  [
+   1,
+   "记账 App",
+   4,
+   "反馈",
+   "记账 App 里我试了同样的数字，只是把千位之间的窄空格换成普通空格，结果就不同。"
+  ],
+  [
+   1,
+   "记账 App",
+   5,
+   "需求",
+   "记账 App 也收俄语小票，我想知道早年大家遇到的空格问题跟法语是不是一回事。"
+  ],
+  [
+   1,
+   "记账 App",
+   6,
+   "约束",
+   "记账 App 要保留用户输入的原始金额，别简单地删掉所有空格。"
+  ],
+  [
+   1,
+   "记账 App",
+   7,
+   "约束",
+   "记账 App 的导入服务允许升级"
+  ],
+  [
+   1,
+   "记账 App",
+   8,
+   "反馈",
+   "记账 App 的服务器镜像在 2023 年底打包，依赖取当时最新稳定版。"
+  ],
+  [
+   1,
+   "记账 App",
+   9,
+   "反馈",
+   "票据识别会把金额里的空白转换成普通空格。"
+  ],
+  [
+   1,
+   "记账 App",
+   10,
+   "反馈",
+   "手工粘贴的金额有时是从网页复制的，那里的空格不一定跟识别结果一样。"
+  ],
+  [
+   1,
+   "记账 App",
+   11,
+   "约束",
+   "法国报销单的小数点是逗号，别拿美式格式直接套。"
+  ],
+  [
+   1,
+   "记账 App",
+   12,
+   "约束",
+   "这次允许改导入程序"
+  ],
+  [
+   1,
+   "记账 App",
+   13,
+   "需求",
+   "记账 App 导入法国小票时为什么会挑空格？请从 GitHub 找到早期反馈和后续改动，讲清支持范围是怎么扩大的。我们目前能直接用吗？"
+  ],
+  [
+   1,
+   "记账 App",
+   14,
+   "反馈",
+   "财务复核页面还有个金额问题，这次是英文票据。"
+  ],
+  [
+   1,
+   "记账 App",
+   15,
+   "反馈",
+   "输入是带千位逗号的金额，小数部分末尾还有零。"
+  ],
+  [
+   1,
+   "记账 App",
+   16,
+   "反馈",
+   "像 3,400.50 这样的写法会报错，去掉最后一个零反而能过。"
+  ],
+  [
+   1,
+   "记账 App",
+   17,
+   "反馈",
+   "我确认了复核页面走的是严格解析模式。"
+  ],
+  [
+   1,
+   "记账 App",
+   18,
+   "选型",
+   "这条链路也用 Babel，但跟拍照识别服务是分开部署的。"
+  ],
+  [
+   1,
+   "记账 App",
+   19,
+   "约束",
+   "复核机沿用 2023 年 9 月底的稳定依赖，别按导入服务的镜像推。"
+  ],
+  [
+   1,
+   "记账 App",
+   20,
+   "约束",
+   "复核页面必须能拦住分组位置不对的数字，不能关掉严格校验。"
+  ],
+  [
+   1,
+   "记账 App",
+   21,
+   "反馈",
+   "我拿 3,400.00 做了对照，结果跟末尾只有一个零的情况不同。"
+  ],
+  [
+   1,
+   "记账 App",
+   22,
+   "需求",
+   "前端要保留用户填写的小数位数，财务拿这个跟原件对比。"
+  ],
+  [
+   1,
+   "记账 App",
+   23,
+   "约束",
+   "业务金额还是按十进制处理，显示精度跟计算精度要分开。"
+  ],
+  [
+   1,
+   "记账 App",
+   24,
+   "计划",
+   "这次不用碰法国小票的空格处理，先把英文票据这条线查清楚。"
+  ],
+  [
+   1,
+   "记账 App",
+   25,
+   "约束",
+   "复核机不能直接升级，只能先在隔离副本验证。"
+  ],
+  [
+   1,
+   "记账 App",
+   26,
+   "需求",
+   "请保留一条分组明显错误的负例，避免修好末尾零却放松了格式要求。"
+  ],
+  [
+   1,
+   "记账 App",
+   27,
+   "需求",
+   "帮我沿 Babel 的 GitHub 历史查清楚，为什么严格模式会拒绝带千位分隔符和末尾零的金额？我们这台复核机有没有相关改动？别把它跟法国小票的问题混成一次修复。"
+  ],
+  [
+   1,
+   "记账 App",
+   28,
+   "生效",
+   "记账 App 的报销单做成了流式下载，大客户经常一次导出几千条记录。"
+  ],
+  [
+   1,
+   "记账 App",
+   29,
+   "生效",
+   "记账 App 导出时从数据库逐条取记录，套进异步模板发给手机。"
+  ],
+  [
+   1,
+   "记账 App",
+   30,
+   "反馈",
+   "记账 App 的用户中途取消下载后，数据库连接有时要过好久才能归还。"
+  ],
+  [
+   1,
+   "记账 App",
+   31,
+   "反馈",
+   "我检查过记账 App 的下载接口，外层迭代器已经关了，但模板内部还有生成器没退出。"
+  ],
+  [
+   1,
+   "记账 App",
+   32,
+   "约束",
+   "记账 App 不能为了关连接改成先生成完整文件，报销数据不能落临时盘。"
+  ],
+  [
+   1,
+   "记账 App",
+   33,
+   "约束",
+   "记账 App 的导出服务用的是另一个镜像，不能沿用导入服务的时间。"
+  ],
+  [
+   1,
+   "记账 App",
+   34,
+   "生效",
+   "记账 App 的导出镜像按 2025 年 2 月底的最新稳定版构建，"
+  ],
+  [
+   1,
+   "记账 App",
+   35,
+   "生效",
+   "记账 App 的金额导入已换到 2024 年底的稳定依赖，"
+  ],
+  [
+   1,
+   "记账 App",
+   36,
+   "反馈",
+   "报销单的第一屏出来以后，用户往往直接点取消。"
+  ],
+  [
+   1,
+   "记账 App",
+   37,
+   "反馈",
+   "我在测试库里只留一个连接，连续取消两次就容易复现等待。"
+  ],
+  [
+   1,
+   "记账 App",
+   38,
+   "反馈",
+   "同一份报表完整下载不会卡住，问题集中在提前退出。"
+  ],
+  [
+   1,
+   "记账 App",
+   39,
+   "计划",
+   "对照组别接模板引擎，直接读数据库，看看连接什么时候归还。"
+  ],
+  [
+   1,
+   "记账 App",
+   40,
+   "需求",
+   "记账 App 取消下载后连接还被占着，跟 Jinja 关闭内部渲染流的历史问题吻合吗？查清导出镜像里有没有那次改动，告诉我怎么区分模板问题和我们自己的连接清理问题。"
+  ],
+  [
+   1,
+   "记账 App",
+   41,
+   "反馈",
+   "澳洲分公司的报销周报也有问题，年底的费用跑到了同一年年初。"
+  ],
+  [
+   1,
+   "记账 App",
+   42,
+   "反馈",
+   "他们用的是 en_AU，周报标题由 Babel 格式化。"
+  ],
+  [
+   1,
+   "记账 App",
+   43,
+   "反馈",
+   "复现用的是当地日期 2023 年 12 月 31 日。"
+  ],
+  [
+   1,
+   "记账 App",
+   44,
+   "反馈",
+   "日明细没错，按周汇总才会错。"
+  ],
+  [
+   1,
+   "记账 App",
+   45,
+   "需求",
+   "财务希望按周所属年份汇总，月份账本还是按自然年。"
+  ],
+  [
+   1,
+   "记账 App",
+   46,
+   "约束",
+   "我不希望靠手写一个跨年偏移量来修这个问题。"
+  ],
+  [
+   1,
+   "记账 App",
+   47,
+   "反馈",
+   "周报在独立容器里生成，跟导出报销单的模板服务无关。"
+  ],
+  [
+   1,
+   "记账 App",
+   48,
+   "反馈",
+   "容器按 2025 年 3 月底最新稳定版构建。"
+  ],
+  [
+   1,
+   "记账 App",
+   49,
+   "计划",
+   "财务说旧缓存是去年生成的，可以清掉重算一份副本。"
+  ],
+  [
+   1,
+   "记账 App",
+   50,
+   "约束",
+   "账本原件必须留着，重算结果先单独保存。"
+  ],
+  [
+   1,
+   "记账 App",
+   51,
+   "约束",
+   "汇总服务没有上线权限，暂时不能直接改依赖。"
+  ],
+  [
+   1,
+   "记账 App",
+   52,
+   "需求",
+   "周报里同时有周编号和周所属年份，两列都要核对。"
+  ],
+  [
+   1,
+   "记账 App",
+   53,
+   "需求",
+   "测试的时候别只选元旦当天，十二月底那几天也要带上。"
+  ],
+  [
+   1,
+   "记账 App",
+   54,
+   "需求",
+   "帮我查 Babel 的跨年周编号问题从反馈到合入的过程，核对周报容器的稳定版。现在应该先申请升级，还是先排查缓存和格式串？说明判断依据。"
+  ],
+  [
+   1,
+   "记账 App",
+   55,
+   "反馈",
+   "记账 App 的财务团队刚回信，法语小票抽查通过，俄语样本还没核完。"
+  ],
+  [
+   1,
+   "记账 App",
+   56,
+   "撤回",
+   "记账 App 的导入服务不再升级，先用已经换好的那套依赖做回归。"
+  ],
+  [
+   1,
+   "记账 App",
+   57,
+   "撤回",
+   "记账 App 本来打算跟着导入服务一起发新版导出，现在取消这个计划。"
+  ],
+  [
+   1,
+   "记账 App",
+   58,
+   "约束",
+   "记账 App 的导出功能还是只能在预发验证，不能动生产上的连接池配置。"
+  ],
+  [
+   1,
+   "记账 App",
+   59,
+   "需求",
+   "记账 App 的下载链接要支持重试，同一张报销单重复下载不能多记一笔。"
+  ],
+  [
+   1,
+   "记账 App",
+   60,
+   "约束",
+   "记账 App 保留原始金额的要求没变，导出时也不要写临时文件。"
+  ],
+  [
+   1,
+   "记账 App",
+   61,
+   "需求",
+   "记账 App 对账时要分清普通空格、不换行空格和窄不换行空格。"
+  ],
+  [
+   1,
+   "记账 App",
+   62,
+   "需求",
+   "记账 App 取消下载后要同时看数据库连接归还和模板退出，不能只看网页上是不是停止了。"
+  ],
+  [
+   1,
+   "记账 App",
+   63,
+   "生效",
+   "英文金额复核机的隔离副本已经换了新包，但正式复核机还是原来的镜像。"
+  ],
+  [
+   1,
+   "记账 App",
+   64,
+   "约束",
+   "这次要核对的是正式复核机，副本只提供对照。"
+  ],
+  [
+   1,
+   "记账 App",
+   65,
+   "反馈",
+   "导入服务升级后，法国样本已经重跑，俄语那组缺少带小数的票据。"
+  ],
+  [
+   1,
+   "记账 App",
+   66,
+   "反馈",
+   "旧的识别结果都在，复测时可以对照原字符串。"
+  ],
+  [
+   1,
+   "记账 App",
+   67,
+   "需求",
+   "我想把识别错误和数字解析错误分两类报出来。"
+  ],
+  [
+   1,
+   "记账 App",
+   68,
+   "约束",
+   "正式复核机继续保留严格模式，错误的千位分组必须拦截。"
+  ],
+  [
+   1,
+   "记账 App",
+   69,
+   "反馈",
+   "报销单导出服务今天没有发布，还是沿用之前说的封存日期。"
+  ],
+  [
+   1,
+   "记账 App",
+   70,
+   "约束",
+   "预发用了另一套连接池参数，结果不能直接套到生产上。"
+  ],
+  [
+   1,
+   "记账 App",
+   71,
+   "需求",
+   "导出取消后如果没有新的数据库读取，也要确认原连接真的归还了。"
+  ],
+  [
+   1,
+   "记账 App",
+   72,
+   "需求",
+   "手机断网和点取消需要分开测，不能只测一种。"
+  ],
+  [
+   1,
+   "记账 App",
+   73,
+   "反馈",
+   "澳洲周报已经拿到一份清缓存前的副本。"
+  ],
+  [
+   1,
+   "记账 App",
+   74,
+   "反馈",
+   "清缓存后的重算还没开始，暂时不能说周报已经修好。"
+  ],
+  [
+   1,
+   "记账 App",
+   75,
+   "需求",
+   "如果新生成的周报正确，旧缓存仍然需要列出受影响的日期范围。"
+  ],
+  [
+   1,
+   "记账 App",
+   76,
+   "约束",
+   "金额导入和复核共用一套样本，报告里却要分成两个服务。"
+  ],
+  [
+   1,
+   "记账 App",
+   77,
+   "约束",
+   "不要把周报的地区设置套到法语票据上。"
+  ],
+  [
+   1,
+   "记账 App",
+   78,
+   "计划",
+   "测试顺序先保证账本不会被修改，再查格式和性能。"
+  ],
+  [
+   1,
+   "记账 App",
+   79,
+   "需求",
+   "只要还没有复测结果，就写明接下来要收集什么证据。"
+  ],
+  [
+   1,
+   "记账 App",
+   80,
+   "需求",
+   "财务希望看到一份能直接交给开发排查的清单。"
+  ],
+  [
+   2,
+   "文档站",
+   1,
+   "需求",
+   "我在给开源硬件做多语言文档站，一份 Markdown 要同时发到网页和设备里的离线手册。"
+  ],
+  [
+   2,
+   "文档站",
+   2,
+   "选型",
+   "文档站用 Python-Markdown 转网页，翻译目录由 Babel 读取。翻译文件是合作方用 Django 导出的。"
+  ],
+  [
+   2,
+   "文档站",
+   3,
+   "反馈",
+   "文档站的英文页面正常，但一批刚拿到的 PO 文件在读入时就失败了。"
+  ],
+  [
+   2,
+   "文档站",
+   4,
+   "反馈",
+   "我看了文档站这批文件，头里有 Language 这一项，冒号后面什么都没有。"
+  ],
+  [
+   2,
+   "文档站",
+   5,
+   "约束",
+   "文档站不能要求合作方为了我们换工具，也不能在导入时猜一个语言填进去。"
+  ],
+  [
+   2,
+   "文档站",
+   6,
+   "反馈",
+   "文档站的翻译任务跑在单独的构建机上，升级构建工具不影响已经发出去的设备。"
+  ],
+  [
+   2,
+   "文档站",
+   7,
+   "约束",
+   "文档站允许升级翻译构建机，设备里的离线包先保持原样。"
+  ],
+  [
+   2,
+   "文档站",
+   8,
+   "约束",
+   "文档站的依赖取 2024 年 6 月底能拿到的最新稳定版，网页和翻译流水线都按这个时间算。"
+  ],
+  [
+   2,
+   "文档站",
+   9,
+   "反馈",
+   "这批文件里既有完全没写语言头的，也有写了字段但值留空的。"
+  ],
+  [
+   2,
+   "文档站",
+   10,
+   "反馈",
+   "翻译同事说上次导出的包没问题，"
+  ],
+  [
+   2,
+   "文档站",
+   11,
+   "约束",
+   "构建机跑的是离线任务，不能临时从网上补地区数据。"
+  ],
+  [
+   2,
+   "文档站",
+   12,
+   "计划",
+   "诊断时先区分读文件头失败和翻译内容本身不合法。"
+  ],
+  [
+   2,
+   "文档站",
+   13,
+   "反馈",
+   "文档站为什么读不了语言头留空的 PO 文件？帮我查 Babel 当时怎么改的，确认这是否意味着所有地方都能直接传空字符串。现有构建机要更新吗？"
+  ],
+  [
+   2,
+   "文档站",
+   14,
+   "反馈",
+   "文档站还有个翻译提取的问题，代码里的部分提示语没有进词条表。"
+  ],
+  [
+   2,
+   "文档站",
+   15,
+   "反馈",
+   "这次出问题的是扫描源码的工具，跟刚才读 PO 的那台机器不同。"
+  ],
+  [
+   2,
+   "文档站",
+   16,
+   "反馈",
+   "我们给翻译函数做了封装，同一个函数名有两种调用方式。"
+  ],
+  [
+   2,
+   "文档站",
+   17,
+   "反馈",
+   "只传一个参数时，第一个参数就是要翻译的内容。"
+  ],
+  [
+   2,
+   "文档站",
+   18,
+   "反馈",
+   "传两个参数时，第一个参数是上下文，第二个才是正文。"
+  ],
+  [
+   2,
+   "文档站",
+   19,
+   "反馈",
+   "扫描器有时把上下文当成正文，页面里就多了一批奇怪的词条。"
+  ],
+  [
+   2,
+   "文档站",
+   20,
+   "约束",
+   "我不想把所有旧调用都改成两个不同的函数名。"
+  ],
+  [
+   2,
+   "文档站",
+   21,
+   "反馈",
+   "维护脚本的人提到过 GNU gettext 能按参数总数区分这两种调用。"
+  ],
+  [
+   2,
+   "文档站",
+   22,
+   "需求",
+   "我们希望继续用 Babel 提取，别再维护第二套扫描流水线。"
+  ],
+  [
+   2,
+   "文档站",
+   23,
+   "反馈",
+   "提取机按 2023 年 6 月底最新的稳定依赖封存，跟翻译构建机分开。"
+  ],
+  [
+   2,
+   "文档站",
+   24,
+   "约束",
+   "这台提取机允许升级，但只能先扫描一份小的示例仓库。"
+  ],
+  [
+   2,
+   "文档站",
+   25,
+   "需求",
+   "验收时要同时核对漏掉的正文和错收的上下文。"
+  ],
+  [
+   2,
+   "文档站",
+   26,
+   "约束",
+   "先不要把新生成的翻译模板发给合作方。"
+  ],
+  [
+   2,
+   "文档站",
+   27,
+   "需求",
+   "Babel 什么时候开始支持按总参数个数区分同名翻译函数？请从 GitHub 的功能请求查到实现和测试，告诉我现有提取机能不能配置出来，以及如何验收两种调用。"
+  ],
+  [
+   2,
+   "文档站",
+   28,
+   "计划",
+   "文档站现在要加一个交互式示例框，外面是 HTML，内部直接写 Markdown。"
+  ],
+  [
+   2,
+   "文档站",
+   29,
+   "反馈",
+   "文档站的示例框用了带 markdown 属性的 HTML 块，里面还嵌了一个提示框。"
+  ],
+  [
+   2,
+   "文档站",
+   30,
+   "约束",
+   "文档站的代码示例有开始和结束指令，插件依赖解析器按原文顺序回调。"
+  ],
+  [
+   2,
+   "文档站",
+   31,
+   "反馈",
+   "文档站构建时，最外层的指令还没生效，内层的结束指令就先到了。"
+  ],
+  [
+   2,
+   "文档站",
+   32,
+   "反馈",
+   "文档站如果移除嵌套就能构建，但这样会丢掉原来提示框的层级。"
+  ],
+  [
+   2,
+   "文档站",
+   33,
+   "生效",
+   "文档站网页流水线刚迁到了新机器，依赖改用 2025 年 6 月底的稳定版。"
+  ],
+  [
+   2,
+   "文档站",
+   34,
+   "约束",
+   "文档站的新机器只用于网页。设备手册仍要能在旧构建环境重建，不能动设备依赖。"
+  ],
+  [
+   2,
+   "文档站",
+   35,
+   "反馈",
+   "文档站合作方已经发来新的翻译包，"
+  ],
+  [
+   2,
+   "文档站",
+   36,
+   "反馈",
+   "文档站有一套旧主题，提示框里的代码示例经常不止一层。"
+  ],
+  [
+   2,
+   "文档站",
+   37,
+   "反馈",
+   "我把示例插件关掉以后页面能出，但示例之间的跳转也没了。"
+  ],
+  [
+   2,
+   "文档站",
+   38,
+   "约束",
+   "这个插件不能删，设备说明里的下一步按钮靠它定位。"
+  ],
+  [
+   2,
+   "文档站",
+   39,
+   "需求",
+   "同样的输入还得在网页和设备两套渲染器里分别保留输出。"
+  ],
+  [
+   2,
+   "文档站",
+   40,
+   "反馈",
+   "文档站的示例插件为什么会收到乱序指令？"
+  ],
+  [
+   2,
+   "文档站",
+   41,
+   "反馈",
+   "文档站又收到一个地区设置的反馈，日语页面在选语言的时候报错。"
+  ],
+  [
+   2,
+   "文档站",
+   42,
+   "反馈",
+   "有些设备会在语言标识后面附加一个修饰符。"
+  ],
+  [
+   2,
+   "文档站",
+   43,
+   "反馈",
+   "比如 ja_JP@mod，界面上能选，读本地化数据时却失败了。"
+  ],
+  [
+   2,
+   "文档站",
+   44,
+   "反馈",
+   "我看过部署目录，日语的基础地区数据是有的。"
+  ],
+  [
+   2,
+   "文档站",
+   45,
+   "选型",
+   "我们使用 Babel 读取日期格式和语言名称。"
+  ],
+  [
+   2,
+   "文档站",
+   46,
+   "需求",
+   "设备厂商希望保留原始地区标识，便于以后识别自定义选项。"
+  ],
+  [
+   2,
+   "文档站",
+   47,
+   "约束",
+   "我不希望把所有地区参数都简单截断，尤其不能把未知语言静默变成英语。"
+  ],
+  [
+   2,
+   "文档站",
+   48,
+   "反馈",
+   "网页的地区选择组件跑在独立服务里。"
+  ],
+  [
+   2,
+   "文档站",
+   49,
+   "选型",
+   "这台服务取 2024 年 6 月底的最新稳定版，跟网页渲染机不在一起。"
+  ],
+  [
+   2,
+   "文档站",
+   50,
+   "约束",
+   "现在允许替换服务端的地区组件，设备固件不能改。"
+  ],
+  [
+   2,
+   "文档站",
+   51,
+   "计划",
+   "我想把基础地区存在和不存在的情况分别做回归。"
+  ],
+  [
+   2,
+   "文档站",
+   52,
+   "需求",
+   "请区分能解析语言标识和最终能打开数据文件这两件事。"
+  ],
+  [
+   2,
+   "文档站",
+   53,
+   "约束",
+   "这项跟翻译文件里语言头留空的问题要分开查。"
+  ],
+  [
+   2,
+   "文档站",
+   54,
+   "需求",
+   "帮我查 Babel 的 GitHub 讨论，为什么带修饰符的地区标识能通过初始化却找不到数据？维护者怎么兼顾保留标识和回退到基础地区？现在的地区服务包含这项变更吗？"
+  ],
+  [
+   2,
+   "文档站",
+   55,
+   "需求",
+   "文档站要同时交付网站和设备手册，我担心两边的构建工具已经不一样了。"
+  ],
+  [
+   2,
+   "文档站",
+   56,
+   "撤回",
+   "文档站之前说可以升级翻译机，现在撤回，翻译机继续锁在原来的镜像。"
+  ],
+  [
+   2,
+   "文档站",
+   57,
+   "约束",
+   "文档站翻译机要维持原环境，遇到空语言头就先隔离那份文件并提示合作方，别改写原件。"
+  ],
+  [
+   2,
+   "文档站",
+   58,
+   "生效",
+   "文档站网页仍然用2025 年六月底迁过去的新环境，允许调整示例插件。"
+  ],
+  [
+   2,
+   "文档站",
+   59,
+   "约束",
+   "文档站的旧设备没有网络，离线包也没法在线更新。"
+  ],
+  [
+   2,
+   "文档站",
+   60,
+   "计划",
+   "文档站网页和离线包可以分两次发布，不必为了赶时间强行统一工具链。"
+  ],
+  [
+   2,
+   "文档站",
+   61,
+   "需求",
+   "文档站必须能复查原始译稿，任何导入失败都得保留文件名和原因。"
+  ],
+  [
+   2,
+   "文档站",
+   62,
+   "计划",
+   "文档站发布前还要跑一遍双层提示框，确认代码示例不会被移到外面。"
+  ],
+  [
+   2,
+   "文档站",
+   63,
+   "生效",
+   "扫描示例仓库的试验结束了，词条提取机已经正式更新到 2023 年底的稳定依赖。"
+  ],
+  [
+   2,
+   "文档站",
+   64,
+   "反馈",
+   "这次只换了提取机，读 PO 的翻译机没变。"
+  ],
+  [
+   2,
+   "文档站",
+   65,
+   "回滚",
+   "地区选择服务也试过升级，但昨天已经退回原来的六月底镜像。"
+  ],
+  [
+   2,
+   "文档站",
+   66,
+   "反馈",
+   "退回的原因是设备端日期样式变了，具体哪项配置引起的还没查清楚。"
+  ],
+  [
+   2,
+   "文档站",
+   67,
+   "撤回",
+   "地区服务恢复升级的申请我已经撤掉，先只在副本做比较。"
+  ],
+  [
+   2,
+   "文档站",
+   68,
+   "计划",
+   "网页渲染可以独立发版，不需要等地区服务恢复升级。"
+  ],
+  [
+   2,
+   "文档站",
+   69,
+   "约束",
+   "离线手册还得能用旧工具重建，不能把网页的新依赖直接打进去。"
+  ],
+  [
+   2,
+   "文档站",
+   70,
+   "反馈",
+   "翻译同事补了一个没有 Language 字段的文件，当成对照组。"
+  ],
+  [
+   2,
+   "文档站",
+   71,
+   "约束",
+   "现有空字段样本不许人工补值，否则就测不出差异了。"
+  ],
+  [
+   2,
+   "文档站",
+   72,
+   "约束",
+   "采词的两种同名函数都要留在同一个测试文件里。"
+  ],
+  [
+   2,
+   "文档站",
+   73,
+   "需求",
+   "地区服务要保留日语的原始标识，回退只针对查找数据文件。"
+  ],
+  [
+   2,
+   "文档站",
+   74,
+   "约束",
+   "示例框还得保留原来的代码复制按钮，不能为了顺序把嵌套删掉。"
+  ],
+  [
+   2,
+   "文档站",
+   75,
+   "计划",
+   "合作方想直接重发整批翻译，我希望先确认哪一批真的受影响。"
+  ],
+  [
+   2,
+   "文档站",
+   76,
+   "约束",
+   "旧设备的安装包只能离线校验，别让测试步骤依赖在线拉取。"
+  ],
+  [
+   2,
+   "文档站",
+   77,
+   "计划",
+   "网页可以先用上一批通过检查的译文。"
+  ],
+  [
+   2,
+   "文档站",
+   78,
+   "计划",
+   "如果翻译机仍有异常，先列隔离文件，不能阻塞无关页面。"
+  ],
+  [
+   2,
+   "文档站",
+   79,
+   "需求",
+   "本次计划里写明回滚范围，不要把测试副本当成正式服务。"
+  ],
+  [
+   2,
+   "文档站",
+   80,
+   "需求",
+   "我需要能把每项建议对应到具体的 GitHub 变更。"
+  ]
+ ],
+ "scores": {
+  "graph": {
+   "per_app": [
+    {
+     "passed": 8,
+     "calls": 18,
+     "steps": 21,
+     "seconds": 40.5
+    },
+    {
+     "passed": 8,
+     "calls": 18,
+     "steps": 23,
+     "seconds": 40.9
+    },
+    {
+     "passed": 8,
+     "calls": 15,
+     "steps": 20,
+     "seconds": 34.21
+    }
+   ],
+   "passed": 24,
+   "projects": [
+    8,
+    8,
+    8
+   ],
+   "final": 12,
+   "tools_by_app": [
+    18,
+    18,
+    15
+   ],
+   "fields": 216,
+   "inputs": 483141,
+   "calls": 51,
+   "steps": 64,
+   "seconds": 40.5
+  },
+  "plain": {
+   "per_app": [
+    {
+     "passed": 6,
+     "calls": 25,
+     "steps": 30,
+     "seconds": 36.31
+    },
+    {
+     "passed": 6,
+     "calls": 25,
+     "steps": 28,
+     "seconds": 48.64
+    },
+    {
+     "passed": 6,
+     "calls": 25,
+     "steps": 30,
+     "seconds": 46.57
+    }
+   ],
+   "passed": 18,
+   "projects": [
+    6,
+    6,
+    6
+   ],
+   "final": 12,
+   "tools_by_app": [
+    25,
+    25,
+    25
+   ],
+   "fields": 205,
+   "inputs": 681908,
+   "calls": 75,
+   "steps": 88,
+   "seconds": 45.79
+  }
+ },
+ "fingerprint": "5d2ed10aef293d4585cc510fd61de61118e8e02e39aae7dc8a877df5976c0712"
+}
