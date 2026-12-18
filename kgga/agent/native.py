@@ -1,10 +1,11 @@
 """Per-session GenericAgent extension. No implicit routing or public lookup."""
-import json, re, shutil, copy
+import json, re, shutil
 from pathlib import Path
 import agentmain
 from agent_loop import StepOutcome
 from kgga.graph import dual, timeline, public_graph, repo_context
-from kgga.sources.archaeology import SLUG
+from kgga.sources.archaeology import SLUG, repos
+from kgga.sources.issue_numbers import numbers
 
 TEXT={'type':'string'}
 LIST={'type':'array','items':TEXT}
@@ -13,13 +14,32 @@ def schema(name,desc,required,**fields):
     return dict(type='function',function=dict(name=name,description=desc,
         parameters=dict(type='object',properties=fields,required=required.split(),additionalProperties=False)))
 
-FACT=dict(type='object',properties=dict(project=TEXT,turn=dict(type='integer'),kind=dict(type='string',enum=KINDS),
-          quote=TEXT,subjects=LIST),required=['project','turn','kind','quote'],additionalProperties=False)
-GRAPH=[
-    schema('query_project','查本会话项目事实、撤回和已关联仓库。留空列项目。可按主题检索，绝不联网。','',project=TEXT,topic=TEXT),
-    schema('remember_project','按用户原话追加项目事实。turn 是原话轮号，quote 逐字摘录，subjects 只填原话中具体设备或分支。','facts',facts=dict(type='array',items=FACT)),
-    schema('query_timeline','按时间对照项目图原话，跨多个项目一次取出。projects 省略表示全部。after 为不含的起始轮，through 为包含的截止轮，默认截至当前。每页最多 80 条。按项目、轮号核对历史状态和人员。','',projects=LIST,after=dict(type='integer'),through=dict(type='integer'),offset=dict(type='integer')),
-    schema('query_repository','只读仓库图，按 owner/repo、主题查依赖和证据。可指定 project 关联并沿用此前仓库，留空列仓库。','',repos=LIST,topic=TEXT,project=TEXT)]
+
+def remember_schema(offline):
+    fields = dict(project=TEXT)
+    if offline:
+        fields['turn'] = dict(type='integer')
+    fields.update(kind=dict(type='string', enum=KINDS), quote=TEXT)
+    required = list(fields)
+    fields['subjects'] = LIST
+    description = '按用户原话追加项目事实。turn 是原话轮号，'
+    if not offline:
+        fields['withdraw_id'] = dict(type='integer', description='撤回时由 query_project 获取原计划事实ID')
+        description = '仅记录本轮用户的项目事实，轮号由系统填写。'
+    fact = dict(type='object', properties=fields, required=required, additionalProperties=False)
+    return schema('remember_project', description + 'quote 逐字摘录，subjects 只填原话中具体设备或分支。',
+                  'facts', facts=dict(type='array', items=fact))
+
+
+def graph_tools(offline):
+    return [
+        schema('query_project','查本会话项目事实、撤回和已关联仓库。留空列项目。可按主题检索，绝不联网。','',project=TEXT,topic=TEXT),
+        remember_schema(offline),
+        schema('query_timeline','按时间对照项目图原话，跨多个项目一次取出。projects 省略表示全部。after 为不含的起始轮，through 为包含的截止轮，默认截至当前。每页最多 80 条。按项目、轮号核对历史状态和人员。','',projects=LIST,after=dict(type='integer'),through=dict(type='integer'),offset=dict(type='integer')),
+        schema('query_repository','只读仓库图，按 owner/repo、主题查依赖和证据。可指定 project 关联并沿用此前仓库，留空列仓库。','',repos=LIST,topic=TEXT,project=TEXT)
+    ]
+
+
 REFRESH=schema('refresh_repository','联网更新公开仓库图。repo 填 owner/repo 或同名候选短名。topic 只填公开技术词或编号。可选 project 建立关联。','repo mode',repo=TEXT,mode=dict(type='string',enum=['stars','issues','history']),topic=TEXT,project=TEXT)
 SOP="""用户明确的项目目标、限制、变更与撤回值得长期保留时，用 remember_project 记录。问题、假设、闲聊不作为决定。
 涉及历史对照、跨项目汇总或人员更换时，优先用 query_timeline 核对各期原话，保留每条决定的项目和时间。原话缺失再查档案，不要把当前安排填回过去。项目无需依赖 GitHub。查历史可独立用 query_project，按项目区分同名设备。只有需要仓库证据时才查 query_repository，确有项目依赖才传 project。仓库资料用 [序号] 引用。"""
@@ -98,10 +118,10 @@ class Handler(agentmain.GenericAgentHandler):
     def do_remember_project(self,args,response):
         saved=[]
         for fact in args['facts'][:80]:
-            p,j,k,s=(fact[x] for x in ('project','turn','kind','quote'))
+            p,k,s=(fact[x] for x in ('project','kind','quote'))
+            j=fact['turn'] if self.offline else self.i
             row=self.db.execute('select body from events where id=?',(j,)).fetchone()
             if not (row and 0<j<=self.i and 0<len(p.strip())<=64 and k in KINDS and s.strip() and s in row[0]):continue
-            if not self.offline and j!=self.i:continue
             if not self.offline:
                 subjects=[x for x in fact.get('subjects',[])[:8] if isinstance(x,str) and x and x in row[0]]
                 with self.db as c:
@@ -226,12 +246,17 @@ class Handler(agentmain.GenericAgentHandler):
         names=[x.lower() for x in args.get('repos',[])]
         if p and not names:names=dual.trace(self.db,p,self.i+1)[0]
         if not names:return self.result({'仓库目录':sorted(h.by_repo) if self.offline else sorted(dual.history().by_repo)})
-        q=args.get('topic','')
+        q=str(args.get('topic',''))
         keys=public_graph.prioritize(h,names,q,h.walk(names,q,16))
         return self.evidence([h.docs[k] for k in keys],p)
 
     def do_refresh_repository(self,args,response):
-        name=args['repo'].lower()
+        name = args['repo'].strip().lower()
+        q = str(args.get('topic', ''))[:160]
+        if name.startswith('https://github.com/'):
+            if not q and numbers(name):
+                q = name
+            name = next(iter(repos(name)), name)
         if not re.fullmatch(SLUG,name):
             name='-'.join(name.split())
             hits=public_graph.search(name)
@@ -239,9 +264,9 @@ class Handler(agentmain.GenericAgentHandler):
             name=hits[0]
             note='按名称选取候选 '+name+'，不能视为用户已确认。'
         else:note=''
-        q=args.get('topic','')[:160]
-        if args['mode']=='history':
-            note+=public_graph.refresh(self.folder,public_graph.load(self.folder),name,q,force=True)
+        if args['mode'] == 'history' or (args['mode'] == 'issues' and numbers(q)):
+            name, msg = public_graph.refresh(self.folder, public_graph.load(self.folder), name, q, force=True)
+            note += msg
             h=public_graph.load(self.folder)
             keys=public_graph.prioritize(h,[name],q,h.walk([name],q,16))
             items=[h.docs[k] for k in keys]
@@ -264,9 +289,8 @@ def run(agent,db,i,folder,path,q,graph=True,offline=False):
                        ('file_read','file_write','file_patch','update_working_checkpoint','start_long_term_update')]
     agent.extra_sys_prompts=['\n'+BASE,OFFLINE if offline else ONLINE,f'当前轮号 {i}。']
     if graph:
-        tools=copy.deepcopy(GRAPH)
+        tools=graph_tools(offline)
         if not offline:
-            tools[1]['function']['parameters']['properties']['facts']['items']['properties']['withdraw_id']=dict(type='integer',description='撤回时由 query_project 获取原计划事实ID')
             agent.extra_sys_prompts.append('同轮有多个事实时分条保存，quote 保留完整的相关语义，撤回时先查项目，使用 withdraw_id 明确指定对应的计划，不确定时不要猜测。')
         agent.tool_schema+=tools+([] if offline else [REFRESH])
         agent.extra_sys_prompts.append(SOP)

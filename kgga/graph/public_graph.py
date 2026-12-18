@@ -3,13 +3,13 @@ import json,re,sqlite3,time
 from contextlib import closing
 from datetime import datetime,timezone
 from urllib.parse import urlsplit,urlencode
-from kgga.sources.archaeology import SLUG,online
+from kgga.sources.archaeology import SLUG,online,resolved_repo
+from kgga.sources.issue_numbers import numbers as issue_numbers
 from kgga.sources.public_http import get
 from kgga.graph import dual
 
 TTL=6*3600
 REFRESH=re.compile(r'联网|刷新|最新|最近|刚发布|同步仓库|更新图谱|当前版本|有新.{0,4}(版本|提交|发布)')
-NUMBER=re.compile(r'(?:#|issues?/?\s*|pull/|pr\s*)#?(\d+)\b',re.I|re.ASCII)
 CATEGORIES=[('Issue',r'issues?|工单'),('PR',r'\bpr\b|合并请求'),('Release',r'release|发布公告|发行版'),
             ('提交',r'commit|提交'),('源码',r'源码|代码文件'),('README',r'readme|自述文件')]
 
@@ -98,7 +98,7 @@ def wanted(q):
 
 
 def matches(doc,q):
-    numbers=NUMBER.findall(q)
+    numbers=issue_numbers(q)
     if numbers:
         return any(re.search(r'/(?:pull|issues)/'+n+r'(?:$|[#/])',doc['url']) for n in numbers)
     kinds=wanted(q)
@@ -124,13 +124,13 @@ def find_discussion(repo,q,term):
 
 def refresh(folder,h,repo,q,force=False):
     """Refresh a referenced repository, never mark a failed fetch as fresh."""
-    if not re.fullmatch(SLUG,repo):return ''
+    if not re.fullmatch(SLUG,repo):return repo,''
     now=time.time()
     docs=[h.docs[k] for k in h.by_repo.get(repo,[])]
     with closing(database(folder)) as db:
         last=db.execute('select fetched from refresh where repo=?',(repo,)).fetchone()
     old=not last or now-last[0]>TTL
-    numbers=set(NUMBER.findall(q))
+    numbers=set(issue_numbers(q))
     term=topic(q) if not numbers else ''
     need_search=term and not any(term in d['text'] and not item_is_summary(d) and d['rel'] in ('Issue','PR') for d in docs)
     missing=any(not any(matches(d,'#'+n) and not item_is_summary(d) and d['rel'] in ('Issue','PR') for d in docs) for n in numbers)
@@ -144,17 +144,18 @@ def refresh(folder,h,repo,q,force=False):
         missing=True
     if not (force or REFRESH.search(q) or need_search or missing or not docs or
             (old and (explicit or wanted(q) or numbers or repo not in dual.history().by_repo))):
-        return ''
-    query=q+' '+ ' '.join('#'+n for n in sorted(numbers))
+        return repo,''
+    query=q
     if versions and 'Release' in wanted(q) and '/releases/tag/' not in query:
         query+=' /releases/tag/'+versions[0]
     try:
         items=online(repo,query,[])
     except (ValueError,KeyError,TypeError,AttributeError):
         items=[]
+    repo=resolved_repo(repo,items)
     if term:items.extend(find_discussion(repo,q,term))
     count=ingest(folder,[repo],items,now)
-    if not count:return repo+' 联网未取得资料，保留已有快照，无法确认最新状态'
+    if not count:return repo,repo+' 联网未取得资料，保留已有快照，无法确认最新状态'
     with closing(database(folder)) as db,db:
         if any(x['rel']=='项目说明' for x in items):
             db.execute('insert or replace into refresh values(?,?)',(repo,now))
@@ -163,7 +164,7 @@ def refresh(folder,h,repo,q,force=False):
     incomplete=bool(term and not any(term in d['text'] for d in fresh)) or any(not any(k in d['rel'] for d in fresh) for k in wanted(q))
     if incomplete or any(not any(matches(d,'#'+n) and d['rel'] in ('Issue','PR') for d in fresh) for n in numbers):
         note+='，部分目标资料未能更新，旧资料不能证明最新状态'
-    return note
+    return repo,note
 
 
 def prioritize(h,names,q,keys,limit=16):
@@ -205,16 +206,20 @@ def context(folder,db,p,i,q,recent):
     if not direct and not names and slug:
         notes.append('未核实仓库名称，请向用户确认完整仓库地址。')
     targets=direct or names[:1]
-    if not direct and len(names)>1 and not NUMBER.search(q):
+    has_number = bool(issue_numbers(q))
+    if not direct and len(names)>1 and not has_number:
         targets=names[:2] if REFRESH.search(q) else names[:1]
-    if NUMBER.search(q) and len(names)>1 and not direct:
+    if has_number and len(names)>1 and not direct:
         targets=[next((r for r in names if any(matches(h.docs[k],q) for k in h.by_repo[r])),names[0])]
-    for repo in targets:
-        note=refresh(folder,h,repo,q)
+    for index, repo in enumerate(targets):
+        canonical, note = refresh(folder, h, repo, q)
+        if canonical != repo:
+            names[names.index(repo)] = canonical
+            targets[index] = canonical
         if note:notes.append(note)
     if notes:h=load(folder)
     keys=h.walk(names,q+' '+recent,16)
     keys=prioritize(h,targets,q,keys)
-    if NUMBER.search(q) and not any(matches(h.docs[k],q) for k in keys):
+    if has_number and not any(matches(h.docs[k],q) for k in keys):
         notes.append('未核实指定编号，不能用其他记录替代。')
     return h,facts,keys,notes

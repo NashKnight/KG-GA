@@ -1,17 +1,19 @@
 """Issue / PR / commit / tag navigation over an offline public snapshot."""
 from kgga.sources.release_graph import snapshot,base,json,re
 from functools import lru_cache
+from kgga.sources.issue_numbers import issue_ids
 directory=base
 @lru_cache(None)
 def records():
     return json.loads((directory/'records.json').read_text())
 def raw(args):
     kind=args['kind'];repo=args.get('repo','').lower()
-    ids={s.lstrip('#') for s in args.get('ids',[])}
     if kind in ('issue','pr'):
+        ids=issue_ids(args.get('ids',[]))
         return [r if ids else (r['repo'],r['num'],r['title']) for r in records()
                 if r['kind']==kind and (not repo or r['repo'].lower()==repo)
                 and (not ids or str(r['num']) in ids)]
+    ids={s.lstrip("#") for s in args.get("ids",[])}
     out={}
     for name,data in snapshot().items():
         if repo and name.lower()!=repo:continue
@@ -24,7 +26,7 @@ def raw(args):
                        for tag,keys in data['edges'].items()}
     return out
 def walk(args):
-    ids={s.lstrip('#') for s in args.get('ids',[])}
+    ids=issue_ids(args.get('ids',[]))
     repo=args.get('repo','').lower()
     result=[]
     for r in records():

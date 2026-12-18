@@ -62,6 +62,40 @@ class Native(unittest.TestCase):
         self.assertIsNone(db.execute('select * from ga_session').fetchone())
         db.close()
 
+    def test_turn_schema(self):
+        for offline in (True, False):
+            spec = native.remember_schema(offline)['function']['parameters']['properties']['facts']['items']
+            self.assertEqual('turn' in spec['properties'], offline)
+            self.assertEqual('turn' in spec['required'], offline)
+            self.assertEqual('withdraw_id' in spec['properties'], not offline)
+
+    def test_live_turn_is_owned_by_session(self):
+        for _ in range(7):
+            live.begin('demo', '历史消息')
+        fact = dict(project='秋叶', kind='计划')
+        row = self.send('周日开会，周一送审', ('remember_project', dict(facts=[
+            dict(fact, turn=2, quote='周日开会'),
+            dict(fact, quote='周一送审'),
+            dict(fact, turn=3, quote='历史消息'),
+        ])))
+        self.assertEqual(row['id'], 8)
+        self.assertEqual([x['quote'] for x in row['facts']], ['周日开会', '周一送审'])
+        self.assertFalse(any(r['facts'] for r in live.snapshot('demo')['rows'][:-1]))
+
+    def test_renamed_repository(self):
+        def fetch(url):
+            if url.endswith('/repos/old/name'):
+                return dict(full_name='New/Name')
+            if url.endswith('/issues/12'):
+                return dict(number=12, title='example', html_url='https://github.com/New/Name/issues/12')
+        with patch('kgga.sources.archaeology.get', side_effect=fetch):
+            row = self.send('查编号12', ('refresh_repository', dict(
+                repo='https://github.com/old/name', topic='编号12', mode='issues')))
+        self.assertEqual(row['repos'], ['new/name'])
+        self.assertEqual(row['sources'][0]['b'], 'issues/12')
+        row = self.send('复查', ('query_repository', dict(repos=['new/name'], topic=12)))
+        self.assertEqual(row['sources'][0]['b'], 'issues/12')
+
     def test_project_only(self):
         def fact(k,s,i):
             return dict(project='秋叶',turn=i,kind=k,quote=s)

@@ -2,6 +2,7 @@
 import os,re,json,subprocess,concurrent.futures as cf
 from urllib.parse import quote
 from kgga.sources.public_http import get
+from kgga.sources.issue_numbers import numbers
 from kgga.graph.memory import root
 SLUG=r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}'
 GH='https://github.com/'
@@ -24,7 +25,7 @@ def local(repo,query):
     out=[]
     base=GH+repo
     ids=re.findall(r'(?<![a-zA-Z0-9])[a-f0-9]{10,40}(?![a-zA-Z0-9])',query)
-    ns=re.findall(r'(?:#|pull/|issues/)(\d+)',query)
+    ns=numbers(query)
     if not ns and not ids:
         term=re.search(r'Homebrew|--cask|BrewUpgrade|clickedLink|kill-line-to-head|release metadata',query,re.I)
         ids=git('log','-3','--format=%H',*(['-i','--fixed-strings','--grep='+term[0]] if term else [])).splitlines()
@@ -58,7 +59,7 @@ def local(repo,query):
 def online(repo,q,existing):
     base=GH+repo;api='https://api.github.com/repos/'+repo
     requests_map={'repo':api,'release':api+'/releases?per_page=3','readme':'https://raw.githubusercontent.com/'+repo+'/HEAD/README.md'}
-    ids=re.findall(r'(?:#|pull/|issues/)(\d+)',q)
+    ids=numbers(q)
     ids+= [x['b'].split('#')[-1] for x in existing if x['rel'] in ('标题标注','声明修复')]
     ids=list(dict.fromkeys(ids))[:3]
     for num in ids:
@@ -85,6 +86,10 @@ def online(repo,q,existing):
     def fetch(tasks):
         with cf.ThreadPoolExecutor(7) as ex:return dict(zip(tasks,ex.map(get,tasks.values())))
     d=fetch(requests_map)
+    canonical = (d.get('repo') or {}).get('full_name', '').lower()
+    if canonical != repo and re.fullmatch(SLUG, canonical):
+        repo = canonical
+        base,api = GH+repo,'https://api.github.com/repos/'+repo
     extra={}
     if d.get('repo'):add(repo,'项目说明',d['repo'].get('default_branch','main'),base,d['repo'].get('description'))
     for k in ['readme','file']:
@@ -129,6 +134,10 @@ def online(repo,q,existing):
         for f in c.get('files',[])[:8]:add(key,'修改',f['filename'],base+'/blob/'+c['sha']+'/'+quote(f['filename']),f.get('patch'))
     return out
 
+def resolved_repo(repo, items):
+    return next((x['a'] for x in items if x['rel']=='项目说明'), repo)
+
+
 def research(q,prior=()):
     names=repos(q)
     if not names and re.search(r'仓库|代码|提交|评审|PR|Issue|#\d+',q,re.I):
@@ -136,13 +145,16 @@ def research(q,prior=()):
     if not names and prior and re.search(r'仓库|代码|提交|版本|讨论|发布|这个|刚才|为什么|文件|PR|Issue|#\d+',q,re.I):
         names=list(prior)[:2]
     items=[]
-    for name in names:
+    for index,name in enumerate(names):
         try:local_rows=local(name,q)
         except (OSError,subprocess.SubprocessError):local_rows=[]
         items.extend(local_rows)
         if name=='pallets/click' or (not local_rows and name!='pallets/flask' and re.search(r'版本日志|变更日志|CHANGELOG|发行说明',q,re.I)):
             from kgga.sources.raw_history import collect
             items.extend(collect(name,q))
-        try:items.extend(online(name,q,local_rows))
+        try:
+            fresh=online(name,q,local_rows)
+            names[index]=resolved_repo(name,fresh)
+            items.extend(fresh)
         except (ValueError,TypeError,KeyError,AttributeError):pass
     return names,items
